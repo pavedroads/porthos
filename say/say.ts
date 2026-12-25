@@ -4,13 +4,13 @@
 // node say/say.ts       waits for the answers. LIST holds the images when everything was asked for.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Answer, nothing, readAnswer } from "../shared/answer.ts";
+import { type Answer, type CodeAnswer, nothing, readAnswer, readCodeAnswer } from "../shared/answer.ts";
 import { type Asked, type Payload, oneImage, readEvent } from "../shared/asked.ts";
 import { type Lists, readLists } from "../shared/lists.ts";
 import { READY, REGISTRY } from "../shared/names.ts";
 import { evenOut, handedOver } from "../shared/run.ts";
 import { makeKey, unseal } from "../shared/seal.ts";
-import { type Finding, type Issue, merge, placeOf } from "./findings.ts";
+import { type Finding, type Issue, merge, mergeCode, placeOf } from "./findings.ts";
 import { appToken, caller } from "./github.ts";
 import { dayOf, judge } from "./judge.ts";
 import { type Book, Results, type Said } from "./results.ts";
@@ -19,16 +19,16 @@ import { publish, signStatement, takeBack } from "./sign.ts";
 const HOURS = 48;
 export type Signer = { sign(statement: { name: string; digest: string; type: string; predicate: object }): Promise<number>; takeBack(number: number): Promise<void> };
 type Known = { finding: Finding; issue?: Issue };
-type Round = { lists: Lists; results: Results; signer: Signer; now: Date; whole: boolean; exception?: Payload["exception"] };
+type Round = { lists: Lists; results: Results; signer: Signer; now: Date; whole: boolean; code?: CodeAnswer; exception?: Payload["exception"] };
 
 /** What a "ready" holds, word for word as in the contract. It never names a flaw. */
-export const readyFor = (answer: Answer, lists: Lists, exceptions: string[]): object => ({
-  image: answer.image, looked: answer.looked, until: new Date(Date.parse(answer.looked) + HOURS * 3_600_000).toISOString(), rules: lists.rules, exceptions, timestamp: answer.looked,
-});
+export const readyFor = (answer: Answer, lists: Lists, exceptions: string[], now: Date): { until: string } => ({
+  image: answer.image, looked: answer.looked, until: new Date(Date.parse(answer.looked) + HOURS * 3_600_000).toISOString(), rules: lists.rules, exceptions, timestamp: now.toISOString(),
+} as { until: string });
 
 /** Takes all answers of one run into our results. Gives back what was said about each image. */
 export async function sayAll(answers: Answer[], round: Round): Promise<Said[]> {
-  const { lists, results, signer, now, whole } = round, today = dayOf(now), all: Said[] = [];
+  const { lists, results, signer, now, whole, code } = round, today = dayOf(now), all: Said[] = [];
   await results.alone(async () => {
     const book = await results.read();
     tie(book, round);
@@ -47,13 +47,14 @@ export async function sayAll(answers: Answer[], round: Round): Promise<Said[]> {
         Object.assign(said, { ready: null, until: null });
       }
       if (verdict.answer === "ready" && !whole) {
-        const predicate = readyFor(answer, lists, verdict.exceptions) as { until: string };
+        const predicate = readyFor(answer, lists, verdict.exceptions, now);
         said.ready = await signer.sign({ name: `${REGISTRY}/${answer.name}`, digest: answer.image, type: READY, predicate });
         said.until = predicate.until;
       }
       book.said[place] = said;
       all.push(said);
     }
+    for (const { name, keys } of code?.repositories ?? []) for (const [key, finding] of mergeCode(new Map([...book.findings].map(([key, { finding }]) => [key, finding])), name, keys, today)) remember(book, key, finding);
     if (whole) for (const place of Object.keys(book.said)) if (!runs!.has(place) && now.getTime() - Date.parse(book.said[place]!.looked) > HOURS * 3_600_000) delete book.said[place];
     // What says no comes first, then the answer, then the rest. So Pave never reads an answer whose reason is not there yet.
     const [no, rest] = [true, false].map(holds => [...book.findings.values()].filter(({ finding }) => (finding.holds.length > 0) === holds)) as [Known[], Known[]];
@@ -96,13 +97,16 @@ if (import.meta.main && process.argv[2] === "key") {
       answers.push(nothing(asked, "not-looked", "broken")); // no answer, or one that does not fit the form
     }
   }
+  let code: CodeAnswer | undefined;
+  if (!one) try { code = readCodeAnswer(unseal(await handedOver("answer-code", end), open, `${process.env["GITHUB_RUN_ID"]} code`)); } catch { /* not looked at, and that makes this run red */ }
   const started = Date.now(), app = caller(await appToken());
   const said = await sayAll(answers, {
-    lists, results: new Results(app), now: new Date(), whole: !one, exception: payload.exception,
+    lists, results: new Results(app), now: new Date(), whole: !one, code, exception: payload.exception,
     signer: { sign: async statement => publish(api, await signStatement(statement)), takeBack: number => takeBack(app, number) },
   });
   await evenOut(started, 2); // time enough for some hundred findings, so their number does not show
   console.log("Done. What came out stands behind our sign-in.");
   // Porthos itself is broken when it could look at nothing: then this run is red. It is not when one image can't be read or was refused.
-  if (said.length > 0 && answers.every(answer => ["list-missing", "list-too-old", "test-missed", "broken"].includes(answer.why ?? ""))) process.exitCode = 1;
+  const blind = said.length > 0 && answers.every(answer => ["list-missing", "list-too-old", "test-missed", "broken"].includes(answer.why ?? ""));
+  if (blind || (!one && !code?.repositories.some(each => each.looked))) process.exitCode = 1;
 }

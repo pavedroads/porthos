@@ -35,5 +35,8 @@ export const fetchLists = (lists: string): Promise<string> => run("docker", insi
 
 export const flawsOf = (image: string, lists: string): Promise<string> => run("docker", inside(GRYPE, { [image]: "/image:ro", [lists]: "/lists:ro" }, ["oci-dir:/image", "--output", "json", "--quiet"]), 15);
 
+export const keysInFiles = (folder: string): Promise<string> =>
+  run("docker", inside(TRIVY, { [folder]: "/code:ro" }, ["filesystem", "--scanners", "secret", "--offline-scan", "--skip-version-check", "--no-progress", "--quiet", "--format", "json", "/code"]), 15);
+
 export const keysOf = (image: string): Promise<string> =>
   run("docker", inside(TRIVY, { [image]: "/image:ro" }, ["image", "--input", "/image", "--scanners", "secret", "--image-config-scanners", "secret", "--offline-scan", "--skip-version-check", "--no-progress", "--quiet", "--format", "json"]), 15);

@@ -1,10 +1,11 @@
 // One flaw is one finding, however many images have it. A finding is an issue in porthos-results, and its last lines hold it once more for programs.
 // Each look writes it anew from what it sees. From the issue itself we take over only what this look can't know: the other images, and the exceptions.
+import type { CodeKey } from "../shared/answer.ts";
 import type { Seen } from "./judge.ts";
 
 export type Place = { version: string | null; in: "base" | "app" | null; holds: boolean; exception: string | null; looked: string };
 export type Finding = {
-  key: string; kind: Seen["kind"]; what: string | null; id: string | null; package: string | null; serious: boolean; attacked: boolean;
+  key: string; kind: Seen["kind"]; what: string | null; at: string | null; id: string | null; package: string | null; serious: boolean; attacked: boolean;
   fix: string | null; since: string | null; lastDay: string | null; first: string;
   /** Full digests of the images that may not go live because of it. An image that only has the flaw is not named here. */
   holds: string[];
@@ -32,7 +33,7 @@ export function readFinding(body: string): Finding | undefined {
 }
 
 const fresh = (one: Seen, today: string): Finding => ({
-  key: one.key, kind: one.kind, what: one.what ?? null, id: one.flaw?.id ?? null, package: one.flaw?.package ?? null, serious: false, attacked: false,
+  key: one.key, kind: one.kind, what: one.what ?? null, at: one.at ?? null, id: one.flaw?.id ?? null, package: one.flaw?.package ?? null, serious: false, attacked: false,
   fix: null, since: null, lastDay: null, first: today, holds: [], images: {}, exceptions: {},
 });
 
@@ -45,7 +46,7 @@ export function merge(before: Map<string, Finding>, look: Looked, today: string,
   for (const key of new Set([...before.keys(), ...seen.keys()])) {
     const old = before.get(key), one = seen.get(key), next: Finding = structuredClone(old ?? fresh(one!, today));
     if (one) {
-      Object.assign(next, { what: one.what ?? null, fix: one.flaw?.fix ?? next.fix, since: one.since ?? next.since, lastDay: one.lastDay, serious: one.flaw?.serious ?? false, attacked: one.flaw?.attacked ?? false });
+      Object.assign(next, { what: one.what ?? null, at: one.at ?? null, fix: one.flaw?.fix ?? next.fix, since: one.since ?? next.since, lastDay: one.lastDay, serious: one.flaw?.serious ?? false, attacked: one.flaw?.attacked ?? false });
       next.images[place] = { version: one.flaw?.version ?? null, in: one.flaw?.in ?? null, holds: one.holds, exception: one.holds ? null : one.exception, looked: look.looked };
       next.holds = [...new Set([...next.holds.filter(digest => digest !== look.image), ...(one.holds ? [look.image] : [])])].sort();
     } else if (old?.images[place]) {
@@ -61,6 +62,12 @@ export function merge(before: Map<string, Finding>, look: Looked, today: string,
   return changed;
 }
 
+/** Keys in the history of one of our repositories. History forgets nothing, so only a person can say that such a key is of no use to anybody any more. */
+export function mergeCode(before: Map<string, Finding>, repository: string, keys: CodeKey[], today: string): Map<string, Finding> {
+  return new Map(keys.map(({ kind, at, commit }) => ({ key: `key code/${repository} ${kind} ${at.replace(/:\d+$/, "")}`, kind: "key" as const, holds: false, what: kind, at: `${at}${commit ? ` in commit ${commit}` : ""}`, since: null, lastDay: null, exception: null }))
+    .filter(one => !before.has(one.key)).map(one => [one.key, fresh(one, today)]));
+}
+
 export const has = (finding: Finding): number => Object.keys(finding.images).length;
 /** A key stays open until a person has seen that the old one is refused, and says so with this label. */
 export const CHANGED = "key-is-changed";
@@ -70,7 +77,7 @@ export function titleOf(finding: Finding): string {
   const app = finding.key.split(" ")[1] ?? "";
   switch (finding.kind) {
     case "flaw": return `${finding.id} in ${finding.package}`;
-    case "key": return `A key in ${app}`;
+    case "key": return app.startsWith("code/") ? `A key in the repository ${app.slice(5)}` : `A key in ${app}`;
     case "base": return `The base ${app} ${finding.what === "ended" ? "has ended" : "is not on our list any more"}`;
     case "blocked": return finding.what === "base" ? `Security blocked a build of the base ${finding.key.split(" ").at(-1)}` : `Security blocked an image of ${app}`;
     case "proof": return `Nobody can prove where an image of ${app} comes from`;
@@ -94,7 +101,7 @@ function words(finding: Finding): string[] {
       fix ? `A fix is there: \`${finding.package} ${fix}\`${since ? `, since ${long(since)}` : ""}.` : "There is no fix yet, so there is no limit. Security looks at it every week.",
       ...(!finding.attacked && lastDay ? [`Last day: **${long(lastDay)}**. After it nothing new goes live with it (SEC-04). What runs goes on.`] : []),
     ];
-    case "key": return ["There is a key or a password in this image. Somebody may have copied it, so taking it out is not enough.", `Today: get a new one, and end the old one. When you have seen that the old one is refused, put the label \`${CHANGED}\` on this issue.`];
+    case "key": return [`There is a key or a password in ${finding.key.startsWith("key code/") ? "the history of this repository" : "this image"}. Somebody may have copied it, so taking it out is not enough.`, `Today: get a new one, and end the old one. When you have seen that the old one is refused, put the label \`${CHANGED}\` on this issue.`];
     case "base": return [finding.what === "ended" ? "The maker of this base no longer mends it. Nothing new goes live on it (SEC-10)." : "Security or Platform took this base off the list. Nothing new goes live on it (SEC-10).", "Take the base that the card names as the next one."];
     case "blocked": return ["It stands in `guardrails/blocked.yaml`. The run record behind the line says why."];
     case "proof": return [MISSING[finding.what ?? ""] ?? MISSING["name"]!, "Porthos did not open it. Security finds out who pushed it."];
@@ -106,8 +113,8 @@ export function bodyOf(finding: Finding): string {
     const goes = one.exception ? `yes, with ${one.exception}` : one.holds ? "**no**" : "yes";
     return `| \`${place}\` | ${[one.version && `\`${one.version}\``, one.in && `in the ${one.in}`].filter(Boolean).join(", ") || " "} | ${goes} | ${one.looked.slice(0, 16).replace("T", " ")} |`;
   });
-  const where = finding.kind === "key" ? [`Where: \`${finding.key.split(" ").slice(3).join(" ")}\` (${finding.what})`, ""] : [];
-  const table = rows.length > 0 ? ["| Image | What | May go live | Looked at |", "|---|---|---|---|", ...rows] : ["Nothing that runs has it any more."];
+  const where = finding.at ? [`Where: \`${finding.at}\` (${finding.what})`, ""] : [];
+  const table = rows.length > 0 ? ["| Image | What | May go live | Looked at |", "|---|---|---|---|", ...rows] : [finding.key.startsWith("key code/") ? "No image is known to have it." : "Nothing that runs has it any more."];
   return `${[...words(finding), "", ...where, ...table, ""].join("\n")}\n${START}${JSON.stringify(finding)}${END}\nPorthos writes this text anew at every look. What somebody changes by hand is gone after the next one.\n`;
 }
 

@@ -49,6 +49,21 @@ test("what somebody closed or changed by hand is right again after the next look
   assert.deepEqual(finding!.labels.map(label => label.name), ["finding", "holds"]);
 });
 
+test("A key in an old commit", async () => {
+  const world = new World(), commit = "1".repeat(40), code = { looked: "2026-12-25T06:00:00.000Z", repositories: [{ name: "payments", looked: true, keys: [{ kind: "stripe-secret-token", at: "config/bank.env:3", commit }] }] };
+  await world.say([answer("payments", images[1]!)], "2026-12-24", { whole: true, code });
+  await world.say([answer("payments", images[1]!)], "2026-12-25", { whole: true, code });
+  const [finding, ...more] = world.findings();
+  assert.equal(more.length, 0);
+  assert.equal(finding!.title, "A key in the repository payments");
+  assert.match(finding!.body, new RegExp(`config/bank.env:3 in commit ${commit}`));
+  assert.ok(!finding!.labels.some(label => label.name === "holds"), "the image is clean, so its release goes on");
+  finding!.labels.push({ name: CHANGED });
+  await world.say([answer("payments", images[1]!)], "2026-12-26", { whole: true, code });
+  await world.say([answer("payments", images[1]!)], "2026-12-27", { whole: true, code });
+  assert.equal(world.findings().length, 0, "it stands in the history for good, and the old key opens nothing any more");
+});
+
 test("only what Porthos wrote is believed", async () => {
   const world = new World();
   await world.say([answer("refunds", images[0]!, { flaws: [flaw()] })], "2026-12-24");

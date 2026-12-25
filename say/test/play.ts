@@ -1,5 +1,5 @@
 // What the tests here share: lists as Security would write them, answers as the first job would give them, and a signer that only counts.
-import { type Answer, type Flaw, nothing } from "../../shared/answer.ts";
+import { type Answer, type CodeAnswer, type Flaw, nothing } from "../../shared/answer.ts";
 import type { Lists } from "../../shared/lists.ts";
 import { type Said, Results } from "../results.ts";
 import { sayAll } from "../say.ts";
@@ -23,7 +23,7 @@ export class World {
   next = 1;
   lists = lists();
 
-  async say(answers: Answer[], day = "2026-12-25", more: { whole?: boolean; exception?: { record: string; finding: number } } = {}): Promise<Said[]> {
+  async say(answers: Answer[], day = "2026-12-25", more: { whole?: boolean; code?: CodeAnswer; exception?: { record: string; finding: number } } = {}): Promise<Said[]> {
     return sayAll(answers.map(one => ({ ...one, looked: `${day}T06:00:00.000Z` })), {
       lists: this.lists, now: new Date(`${day}T06:05:00Z`), whole: false, ...more, results: new Results(this.github.call, undefined, undefined, 1),
       signer: {
