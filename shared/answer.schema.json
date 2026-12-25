@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "required": ["name", "image", "state", "why", "looked", "build", "base", "moved", "flaws", "keys", "more"],
   "properties": {
-    "name": {"type": "string", "pattern": "^(images/)?[a-z0-9][a-z0-9-]{0,39}$"},
+    "name": {"type": "string", "pattern": "^((images/)?[a-z0-9][a-z0-9-]{0,39}|[a-z0-9-]+(\\.[a-z0-9-]+)+(/[a-z0-9._-]+)+(:[A-Za-z0-9_.-]{1,128})?)$"},
     "image": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
     "state": {"enum": ["looked", "no-proof", "not-looked"]},
     "why": {"enum": [null, "name", "build-record", "parts-list", "copy", "list-missing", "list-too-old", "test-missed", "cannot-fetch", "cannot-read", "too-much", "broken"]},

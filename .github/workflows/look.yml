@@ -1,5 +1,5 @@
-# Porthos looks at one image when Pave asks, and every day at everything of ours that runs.
-# Two kinds of jobs. `look` opens what strangers may have made, one machine for each image, and may do nothing else. `say` may write and sign, and gets only short answers.
+# Porthos looks at one image when Pave asks, and every day at everything that runs.
+# Two kinds of jobs. `look` opens what strangers may have made, and may do nothing else: one machine for each image of ours, and one for about 14 that others made. `say` may write and sign, and gets only short answers.
 # Everybody can read this run: its lines, its files, how long each part took. So it looks the same whatever comes out, and it does not say about which image Pave asked.
 # GitHub trusts exactly this file on main with the App porthos, and only for these two starts. So there is no start by hand here: that is a repository_dispatch too.
 name: look
@@ -124,6 +124,9 @@ jobs:
       - name: Fetch the cards of our images
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {repository: pavedroads/images, ref: main, path: images, persist-credentials: false}
+      - name: Fetch the words that all our programs share # only the address of our handbook is read there, and nothing in it is run
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {repository: pavedroads/specs, ref: main, path: specs, persist-credentials: false}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: 26.15.1, package-manager-cache: false}
       - name: Make a lock for this run
@@ -134,5 +137,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           LIST: ${{ needs.plan.outputs.list }}
+          NUMBERS: ${{ needs.plan.outputs.numbers }}
           AT: ${{ needs.plan.outputs.at }}
         run: node say/say.ts

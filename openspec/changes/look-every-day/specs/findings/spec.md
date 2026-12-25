@@ -12,6 +12,13 @@ However many apps have a flaw, Porthos SHALL keep one finding for it. It names t
 - **WHEN** Porthos finds a serious flaw in Debian at 06:00, under both our bases
 - **THEN** there is one finding, and it names both bases and all five apps
 
+### Requirement: An image that others made has one entry
+For an image that others made, Porthos SHALL keep one entry for all its flaws, because one thing mends them all: the next version of its maker. It names the image and its version, how many serious flaws have a mend, whether attackers use one, from which version on the packages inside are mended, and in one sentence what to do. It goes to Platform and has no last day. Without a flaw that has a mend there SHALL be no entry. It SHALL close by itself when the image is mended or gone.
+
+#### Scenario: Twenty flaws in one Cilium
+- **WHEN** the round finds twenty serious flaws with a mend in the image of Cilium
+- **THEN** Platform has one entry, and it closes after the round that finds none of them in the next version
+
 ### Requirement: Findings are private
 Findings SHALL be kept in `porthos-results`, the one private repository, which only Security, Pave and `pave-approval` can read. Both programs SHALL believe only what Porthos wrote there. A team SHALL see what concerns its own apps in the portal, after signing in. No board, issue, check or run that strangers can read SHALL say that a flaw is open.
 

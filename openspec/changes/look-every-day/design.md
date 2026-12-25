@@ -12,7 +12,7 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 
 ## Decisions
 
-**It runs on GitHub's machines,** a new one for each image, so a file that attacks finds no other image and no machine of ours. Looked at: a program in our cluster. It would open strangers' files next door to production.
+**It runs on GitHub's machines,** a new one for each image of ours, so a file that attacks finds no other image and no machine of ours. Looked at: a program in our cluster. It would open strangers' files next door to production.
 
 **Two jobs.** The first fetches the image, the lists of flaws and the two lists of `guardrails/rules`, then opens the image in a container without a network, a sign-in or a right. It hands over a short answer in a fixed form (JSON Schema). The second checks that form, writes the finding and signs. `images` uses the first alone. Looked at: one job. Then whoever takes over the reading finds the right to sign beside it, and in 2026 a well-known scanner was taken over.
 
@@ -34,6 +34,12 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 
 **A key is named by a short checksum, not by its place.** So a second key in the same file is a second finding, and a key that moves with each build stays one. The checksum has eight letters: enough to tell our keys apart, too few to find a key with.
 
+**What others made has one entry for each image.** Platform can only take the maker's next version, and that mends everything at once. Looked at: one finding for each flaw, as for our apps. That would be hundreds of issues with one and the same thing to do. About 14 of these images share one machine, one after the other, each in a container of its own. A machine for each would take GitHub's machines from somebody's release for half an hour more. Nothing hangs on these answers but the entries for Platform.
+
+**The list comes from every file of the clusters,** and not from a few that we know. So an image is found wherever somebody starts one. A name in our own registry that no repository of ours builds is on the list too. Then nobody can prove where it comes from, and Security hears of it.
+
+**The address of the handbook stands in one place,** `words.js` in `specs`. The job that writes reads it there as text and runs nothing. When it can't be read, the last address that we knew counts.
+
 **Only a real answer is a no.** Porthos fetches the statements, the image's list of files and the keys of the signing service itself, and says "not looked" when one of them does not come. GitHub's command then compares them without a network. Before a no counts, it has to say yes to a statement that we know is good.
 
 **Each image keeps the days of its own maker.** Debian and Alpine mend the same flaw on different days, and the 14 days run from the fix that this image can take.
@@ -45,6 +51,9 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 - [A "ready" is a public signature, and what stands in staging is public too] → Whoever takes the digest from there sees that a "ready" is missing. A "ready" also names the run that made it. So when a run began right after the change and ended well, and no "ready" names it, they can guess that Porthos said no to this image. They never see what it found. To hide that as well, the answer would have to be locked, or lie in `porthos-results`, for a yes and a no alike. `pave` and `pave-approval` would have to read it there.
 - [Strangers can look at our public images too] → 14 days are the limit and not the plan. `upkeep` starts in the same hour.
 - [The pull request with the fix shows that there was a flaw] → The fix is public by then. Its text says what moves, and not how to attack.
+- [The scanner takes a Go package without a version for older than everything, and names flaws from years ago] → In images of others, a fix from before the day of that commit does not count. When it is missing on a side branch, we miss the flaw there.
+- [The scanner knows the packages inside an image, and hardly ever a newer version of the program itself] → The entry says so. It names the versions that the maker has to build with, and Platform compares them with the maker's notes.
+- [A file in an image of others takes over the machine that it shares] → Then up to 14 answers can be wrong. They are locked one by one, they hold no release up, and the next round makes them anew.
 - [A key in `node_modules` stops nothing] → Packages of others bring keys for their own tests, and no exception helps against a key. Security hears of each one, once for each package.
 - [The App still has a private key] → GitHub trusts `look.yml` without it, but whoever has the key can write findings and take a "ready" away. An owner deletes it at GitHub. It can't sign a "ready".
 - [On GitHub's free plan `porthos-results` has no rules] → Porthos writes each finding anew at every look, from what it sees. Only the line of an exception stays.

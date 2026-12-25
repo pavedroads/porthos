@@ -40,6 +40,9 @@ export const emptyLists = (lists: string): Promise<string> => run("docker", insi
 
 export const flawsOf = (image: string, lists: string): Promise<string> => run("docker", inside(GRYPE, { [image]: "/image:ro", [lists]: "/lists:ro" }, ["oci-dir:/image", "--output", "json", "--quiet"]), 15);
 
+/** Everything that the scanner for flaws can read in an image. */
+export const partsOf = (image: string, lists: string): Promise<string> => run("docker", inside(GRYPE, { [image]: "/image:ro", [lists]: "/lists:ro" }, ["oci-dir:/image", "--output", "cyclonedx-json", "--quiet"]), 15);
+
 const EVERYWHERE = { [fileURLToPath(new URL("keys.yaml", import.meta.url))]: "/keys.yaml:ro" };
 const FOR_KEYS = ["--scanners", "secret", "--secret-config", "/keys.yaml", "--offline-scan", "--skip-version-check", "--no-progress", "--quiet", "--format", "json"];
 

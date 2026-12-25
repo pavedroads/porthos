@@ -5,11 +5,12 @@ import { test } from "node:test";
 import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { wrongWith } from "@pavedroads/specs/evidence";
-import { plain, statements, tools } from "@pavedroads/specs/words";
+import { handbook, plain, site, statements, tools } from "@pavedroads/specs/words";
 import { World, answer, digest, flaw } from "../../say/test/play.ts";
+import { HANDBOOK, handbookIn } from "../handbook.ts";
 import { readLists } from "../lists.ts";
 import { folder } from "./folder.ts";
-import { BUILD_RECORD, COPY, HANDBOOK, PARTS_LIST, READY, signerOf } from "../names.ts";
+import { BUILD_RECORD, COPY, PARTS_LIST, READY, signerOf } from "../names.ts";
 
 const image = digest("a");
 
@@ -32,11 +33,23 @@ test("the names of the statements are those of the contract", () => {
   for (const name of [...tools, ...plain]) assert.notEqual(signerOf(name)?.kind, "app", `${name} is no app`);
 });
 
-test("a finding leads to a page of the handbook that opens today", async () => {
-  const world = new World();
-  await world.say([answer("payouts", image, { flaws: [flaw({ since: "2026-11-01" })] })]);
+test("a finding leads to the page of the handbook that opens today, and nobody has to think of Porthos when it moves", async t => {
+  const contract = fileURLToPath(new URL(".", import.meta.resolve("@pavedroads/specs/words"))), moved = folder(t), text = readFileSync(join(contract, "words.js"), "utf8");
+  assert.equal(handbookIn(contract), handbook, "the word of the contract, as Pave and the alarms read it");
+  // What the comment beside the word asks for on the day on which our own name opens.
+  writeFileSync(join(moved, "words.js"), text.replace(`export const handbook = '${handbook}'`, "export const handbook = site"));
+  assert.equal(handbookIn(moved), site);
+  for (const wrong of ["", "export const handbook = 'http://example.com'", "export const handbook = 'https://example.com/](x)'", "export const handbook = handbook", "export const handbook = run()"]) {
+    writeFileSync(join(moved, "words.js"), wrong);
+    assert.equal(handbookIn(moved), HANDBOOK, wrong);
+  }
+  assert.equal(handbookIn(join(moved, "nothing-here")), HANDBOOK, "without the contract the last address that we knew");
+  const world = new World(), one = answer("payouts", image, { flaws: [flaw({ since: "2026-11-01" })] });
+  await world.say([one]);
   assert.match(world.findings()[0]!.body, /What to do: https:\/\/pavedroads\.github\.io\/handbook\/rules\/sec-04\//);
-  assert.equal(new URL(HANDBOOK).hostname, "pavedroads.github.io", "pavedroads.dev is not ours to show yet");
+  world.handbook = handbookIn(contract).replace(handbook, site);
+  await world.say([one]);
+  assert.match(world.findings()[0]!.body, /What to do: https:\/\/pavedroads\.dev\/rules\/sec-04\//, "the next look writes the new address into the findings that are there");
 });
 
 test("our readers read the lists of the example company", t => {

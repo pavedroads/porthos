@@ -15,9 +15,17 @@ It is for Security, who own it, and for every team that puts something live: wit
 
 Pave starts [`look.yml`](.github/workflows/look.yml) with `{app, image}`. Everybody can read the run, so it looks the same whatever comes out: same steps, same lines, same length of time. The short answer is locked with a key that `say` makes for this one run. The run does not say about which image Pave asked.
 
-Every day at 05:00 Pave starts it with nothing, and then Porthos looks at everything of ours that runs, at every image that we may build on, and for keys in all our repositories with their whole history. That round signs nothing. It takes a "ready" back when something stands against it now, or when its image has left everything that runs, and it closes the findings that nothing has any more. At 06:37 GitHub's own clock should start a round too, for the day on which Pave is down. It stops at once when one of today has ended well. GitHub has not started one so far.
+Every day at 05:00 Pave starts it with nothing, and then Porthos looks at everything that runs, at every image that we may build on, and for keys in all our repositories with their whole history. That round signs nothing. It takes a "ready" back when something stands against it now, or when its image has left everything that runs, and it closes the findings that nothing has any more. At 06:37 GitHub's own clock should start a round too, for the day on which Pave is down. It stops at once when one of today has ended well. GitHub has not started one so far.
 
-Some fifty images in our clusters were made by others, such as Keycloak and Cilium. Porthos does not look at them yet. The log of each daily round names them.
+## What others made
+
+More than half of the images that we run were made by others, such as Keycloak and Cilium. The daily round finds them in the package of the clusters ([`clusters`](https://github.com/pavedroads/clusters)), wherever a file there names an image by its digest. It looks at each one for known flaws, and for nothing else.
+
+- **One entry for each image,** in `porthos-results`, and never one for each flaw. It says which version runs, how many serious flaws have a mend, whether attackers use one, from which version the packages inside are mended, and what to do.
+- **It belongs to Platform,** who take the maker's next version. It has no last day.
+- **It stops nothing.** There is no "ready" for such an image, and no release waits for it.
+- **It closes by itself,** when the image is mended or gone. When no flaw in it has a mend, there is no entry.
+- **An image that nobody could fetch or read is told too,** in one entry for all of them. It never counts as fine.
 
 When something can't be reached, or a job breaks off, Porthos says "not looked", for an image and for a repository. Security gets a finding when nobody could look into a repository.
 
@@ -66,7 +74,11 @@ Then compare `until` with the clock yourself. Ask with a sign-in: a "ready" that
 
 **An exception** for SEC-04 counts for one finding. Pave names it once, in the ask: `{app, image, exception: {record: "E-12", finding: 41}}`, with the number of the issue. Porthos looks whether Security's file is there, writes the exception onto this finding, and never moves it to another.
 
-**Both answers**, and "not looked", stand in the issue "What Porthos said last" (label `answers`). Its last lines are JSON: `{"refunds@9f2c61d4e07b": {"image", "answer": "ready" | "holds" | "not-looked", "why", "looked", "until", "ready"}}`. Each of our repositories has a line too, `code/refunds`: "looked" or "not-looked".
+**An image that others made** has one open issue with the labels `finding` and `platform`, and never with `holds`. In the last lines `team` is `platform`, and `mends` says for each version what is mended where. Its digest stands there with 12 letters only, so nobody takes it for a no.
+
+**The address of our handbook** in each finding is read anew at every look: the word `handbook` in `words.js` of [`specs`](https://github.com/pavedroads/specs).
+
+**Both answers**, and "not looked", stand in the issue "What Porthos said last" (label `answers`). Its last lines are JSON: `{"refunds@9f2c61d4e07b": {"image", "answer": "ready" | "holds" | "not-looked", "why", "looked", "until", "ready"}}`. Each of our repositories has a line too, `code/refunds`, and so has each image that others made: "looked" or "not-looked".
 
 ## Where the rest is written
 

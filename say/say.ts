@@ -1,26 +1,28 @@
 // The second job: takes the short answers, writes down what they mean in porthos-results, and signs "ready" when Pave asked and nothing stands against it.
 // Here is the only right to write and to sign. So nothing runs here that somebody else wrote, and nothing of an image comes here but the short answer.
 // node say/say.ts key   makes the lock for this run. What it opens with stays on this machine.
-// node say/say.ts       waits for the answers. AT is the moment at which this run began. When everything was asked for, LIST holds the images that ran then.
+// node say/say.ts       waits for the answers. AT is the moment at which this run began. When everything was asked for, LIST holds the images that ran then, and NUMBERS which job looks at which.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Answer, type CodeAnswer, nothing, readAnswer, readCodeAnswer } from "../shared/answer.ts";
-import { type Asked, type Payload, oneImage, readEvent } from "../shared/asked.ts";
+import { type Asked, type Payload, numbersOf, oneImage, readEvent } from "../shared/asked.ts";
+import { handbookIn } from "../shared/handbook.ts";
 import { type Lists, readLists } from "../shared/lists.ts";
-import { READY, REGISTRY } from "../shared/names.ts";
+import { READY, REGISTRY, isOthers } from "../shared/names.ts";
 import { evenOut, handedOver } from "../shared/run.ts";
-import { makeKey, unseal } from "../shared/seal.ts";
-import { type Finding, type Issue, codeOf, merge, mergeCode, placeOf } from "./findings.ts";
+import { LENGTH, makeKey, unseal } from "../shared/seal.ts";
+import { type Finding, type Issue, codeOf, merge, mergeCode, mergeUnseen, placeOf } from "./findings.ts";
 import { appToken, caller } from "./github.ts";
 import { dayOf, judge, keyName } from "./judge.ts";
+import { theirs } from "./others.ts";
 import { type Book, Results, type Said } from "./results.ts";
 import { publish, readyFor as readyAt, signStatement, takeBack } from "./sign.ts";
 
 const HOURS = 48;
 export type Signer = { sign(statement: { name: string; digest: string; type: string; predicate: object }): Promise<number>; takeBack(number: number): Promise<void>; /** The numbers of every "ready" that GitHub keeps for this image. */ there(digest: string): Promise<number[]> };
 type Known = { finding: Finding; issue?: Issue };
-/** `whole`: this is the round over everything that ran at that moment. It signs nothing. */
-type Round = { lists: Lists; results: Results; signer: Signer; now: Date; whole?: { at: string }; code?: CodeAnswer; exception?: Payload["exception"] };
+/** `whole`: this is the round over everything that ran at that moment. It signs nothing. `files`: which files name an image that others made. */
+type Round = { lists: Lists; results: Results; signer: Signer; now: Date; whole?: { at: string }; files?: Record<string, string[]>; code?: CodeAnswer; exception?: Payload["exception"] };
 
 /** What a "ready" holds, word for word as in the contract. It never names a flaw. */
 export const readyFor = (answer: Answer, lists: Lists, exceptions: string[], now: Date): { until: string } => ({
@@ -43,6 +45,14 @@ export async function sayAll(answers: Answer[], round: Round): Promise<Said[]> {
     const runs = whole && { places: new Set(answers.map(answer => placeOf(answer.name, answer.image))), at: whole.at };
     for (const answer of answers) {
       const place = placeOf(answer.name, answer.image), before = book.said[place];
+      if (isOthers(answer.name)) {
+        // Others signed it, and nobody asks us before it starts. So there is no "ready" and no "not ready", only what Platform should renew.
+        const { name, image, looked, why } = answer, could = answer.state === "looked", said: Said = { image, answer: could ? "looked" : "not-looked", why, looked, until: null, ready: null };
+        if (could) for (const [key, finding] of merge(known(), { name, image, looked, seen: theirs(answer, round.files?.[place]) }, today, runs)) remember(book, key, finding);
+        book.said[place] = said;
+        all.push(said);
+        continue;
+      }
       for (const key of answer.keys) rename(book, `key ${answer.name} ${key.kind} ${key.at}`, keyName(answer.name, key));
       const verdict = judge(answer, lists, key => book.findings.get(key)?.finding, now);
       if (verdict.answer !== "not-looked") for (const [key, finding] of merge(known(), { name: answer.name, image: answer.image, looked: answer.looked, seen: verdict.seen }, today, runs)) remember(book, key, finding);
@@ -55,7 +65,7 @@ export async function sayAll(answers: Answer[], round: Round): Promise<Said[]> {
     if (whole) {
       const code = round.code ?? nobodyLooked(book, now);
       for (const { name, keys } of code.repositories) for (const key of keys) rename(book, `key ${codeOf(name)} ${key.kind} ${key.at.replace(/:\d+$/, "")}`, keyName(codeOf(name), key));
-      for (const [key, finding] of mergeCode(known(), code, today)) remember(book, key, finding);
+      for (const [key, finding] of [...mergeCode(known(), code, today), ...mergeUnseen(known(), answers.filter(one => isOthers(one.name)), today)]) remember(book, key, finding);
       for (const { name, part, looked, more } of code.repositories) {
         const line = part === "ours" ? undefined : book.said[codeOf(name)], good = looked && more === 0;
         if (!line || (line.answer === "looked" && !good)) book.said[codeOf(name)] = { image: "", answer: looked ? "looked" : "not-looked", why: good ? null : looked ? "more-keys" : part === "ours" ? "broken" : "pull-requests-from-outside", looked: code.looked, until: null, ready: null };
@@ -118,6 +128,14 @@ function tie(book: Book, { exception, lists, now }: Round): void {
   if (!taken) target.exceptions[file.app] = file.record;
 }
 
+/** Opens what one job handed over: one locked answer behind the other. One that is missing or does not fit the form counts as not looked at. */
+export function answersIn(handed: Buffer | undefined, numbers: number[], images: Asked[], open: string, run: string, between: { from: number; to: number }): Answer[] {
+  return numbers.map((number, n) => {
+    const { name, image } = images[number]!, asked = { name, image };
+    try { return readAnswer(unseal(handed!.subarray(n * LENGTH, (n + 1) * LENGTH), open, `${run} ${number}`), asked, between); } catch { return nothing(asked, "not-looked", "broken"); }
+  });
+}
+
 if (import.meta.main && process.argv[2] === "key") {
   const { open, lock } = makeKey();
   writeFileSync(join(process.env["RUNNER_TEMP"]!, "open"), open, { mode: 0o600 });
@@ -128,25 +146,22 @@ if (import.meta.main && process.argv[2] === "key") {
   const open = readFileSync(join(process.env["RUNNER_TEMP"]!, "open"), "utf8"), lists = readLists("guardrails", "images"), api = caller(process.env["GH_TOKEN"]!);
   console.log("Waiting for the answer of the job that opens the image.");
   const answers: Answer[] = [], end = Date.now() + (one ? 45 : 75) * 60_000; // one end for all: an answer that never comes must not use up the time of the others
-  for (const [number, asked] of images.entries()) {
-    try {
-      answers.push(readAnswer(unseal(await handedOver(`answer-${number}`, end), open, `${process.env["GITHUB_RUN_ID"]} ${number}`), asked, { from: Date.parse(began), to: Date.now() }));
-    } catch {
-      answers.push(nothing(asked, "not-looked", "broken")); // no answer, or one that does not fit the form
-    }
+  for (const job of one ? ["0"] : JSON.parse(process.env["NUMBERS"] || "[]") as string[]) {
+    const handed = await handedOver(`answer-${job}`, end).catch(() => undefined);
+    answers.push(...answersIn(handed, numbersOf(job), images, open, process.env["GITHUB_RUN_ID"]!, { from: Date.parse(began), to: Date.now() }));
   }
   let code: CodeAnswer | undefined;
   if (!one) try { code = readCodeAnswer(unseal(await handedOver("answer-code", end), open, `${process.env["GITHUB_RUN_ID"]} code`), { from: Date.parse(began), to: Date.now() }); } catch { /* not looked at, and that makes this run red */ }
   const started = Date.now();
   let written = true;
   try {
-    const app = caller(await appToken());
+    const app = caller(await appToken()), files = Object.fromEntries(images.map(each => [placeOf(each.name, each.image), each.files ?? []]));
     await sayAll(answers, {
-      lists, results: new Results(app), now: new Date(), ...(one ? {} : { whole: { at: began } }), code, exception: payload.exception,
+      lists, results: Object.assign(new Results(app), { handbook: handbookIn("specs") }), now: new Date(), ...(one ? {} : { whole: { at: began } }), files, code, exception: payload.exception,
       signer: { sign: async statement => publish(api, await signStatement(statement)), takeBack: number => takeBack(app, number), there: digest => readyAt(app, digest) },
     });
   } catch { written = false; } // what went wrong is not said here: "a signature could not be taken back" would tell a stranger that there was a no
-  await evenOut(started, 2); // time enough for some hundred findings, so their number does not show
+  await evenOut(started, one ? 2 : 5); // time enough for some hundred findings, so their number does not show
   console.log(written ? "Done. What came out stands behind our sign-in." : "Porthos could not write everything down. Ask for another look, or wait for the next round.");
   // Porthos itself is broken when it could look at nothing: then this run is red. It is not when one image can't be read or was refused.
   const blind = answers.length > 0 && answers.every(answer => ["list-missing", "list-too-old", "test-missed", "broken"].includes(answer.why ?? ""));
