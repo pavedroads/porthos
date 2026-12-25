@@ -29,7 +29,7 @@
 - [ ] 2.9 Let another repository use the first job alone, as `images/copies` needs it. See in a test repository that it finds the flaw in a base there, with no right to write or sign.
   - `look/alone.ts` is there and was tried from a desktop. Open: the run of `images` that uses it.
 - [ ] 2.10 Look at what others made. See one entry for each image that has a flaw with a mend, none for the others, and that an image that nobody can read is told. Read five entries against what their makers say. Count that the clusters run nothing that is not on the list.
-  - Seen in tests, and on a desktop with all 56 images. Open: the round at GitHub.
+  - Seen on a desktop, with the programs of `main` and everything that the jobs hand to each other: all 56 images were opened, and the one that nobody can read was told. Five entries were held against the lists of their makers, and the versions are right. Whatever ran in the clusters on 25 December was on the list. Open: a round at GitHub. The first one with these images is that of 26 December.
 
 ## 3. Ready
 
@@ -49,7 +49,7 @@
   - Seen in tests, and at GitHub for one image on two runs. Open: a person's token from our sign-in, together with Pave.
 - [x] 4.2 Read the limits from the card of SEC-04. Set the clock of a test to the day a fix came, to day 14 and to day 15, and see "ready" twice, and then a no.
 - [ ] 4.3 Tell whoever can mend it. See that a flaw in a base goes to Platform, one in a package to its team, that `upkeep` starts within the hour, and that one message is waiting at nine.
-  - Open: a flaw with a fix makes one task for `upkeep`, in apps for practice only so far. The list of the morning is made when somebody opens it, so no message waits at nine.
+  - Open: a flaw with a fix makes one task for `upkeep`, in apps for practice only so far. The list of the morning is made when somebody opens it, so no message waits at nine. That list in `pave` knows a team by its apps, and Platform and Security have none. So a finding in a base of ours, in a program of ours or in an image that others made is on nobody's list yet.
 - [ ] 4.4 Show the findings on each app's page (`pave/portal-pages`). See that Ines sees those of `merchant-app` only, and that somebody who is not signed in sees none.
   - Open: the page Security of an app shows its team the rule and the fix, and others only that something is open (tested in `pave`). Nobody has looked at it with a finding of a real app yet.
 - [x] 4.5 Let it close. Take one old image after the other out of production, and see that the finding closes with the fifth, and not before.
