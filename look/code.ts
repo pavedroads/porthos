@@ -22,11 +22,11 @@ function git(folder: string, args: string[], input = ""): Buffer {
 }
 
 /** All branches, tags and pull requests, and every file that ever stood in them: each one once, named by its number. So a key in a folder called `tests` is a key too. */
-function unpack(address: string, work: string): Map<string, string> {
+function unpack(address: string, work: string): void {
   mkdirSync(join(work, "files"), { recursive: true });
   git(work, ["clone", "--quiet", "--mirror", address, "git"]);
-  const names = new Map(git(join(work, "git"), ["rev-list", "--objects", "--all"]).toString("utf8").split("\n").map(line => [line.slice(0, 40), line.slice(41)] as const).filter(([id]) => id.length === 40));
-  const sizes = git(join(work, "git"), ["cat-file", "--batch-check=%(objectname) %(objecttype) %(objectsize)"], [...names.keys()].join("\n")).toString("utf8").split("\n").map(line => line.split(" "));
+  const every = git(join(work, "git"), ["rev-list", "--objects", "--no-object-names", "--all"]);
+  const sizes = git(join(work, "git"), ["cat-file", "--batch-check=%(objectname) %(objecttype) %(objectsize)"], every.toString("latin1")).toString("utf8").split("\n").map(line => line.split(" "));
   const files = sizes.filter(([, type, size]) => type === "blob" && Number(size) > 0 && Number(size) <= LARGEST).map(([id]) => id!);
   const all = git(join(work, "git"), ["cat-file", "--batch=%(objectname) %(objectsize)"], files.join("\n"));
   for (let at = 0; at < all.length;) {
@@ -34,17 +34,36 @@ function unpack(address: string, work: string): Map<string, string> {
     writeFileSync(join(work, "files", id), all.subarray(end + 1, end + 1 + Number(size)));
     at = end + 2 + Number(size);
   }
-  return names;
+}
+
+type Place = { file: string; commit: string | null; nth: number };
+
+/** Where each file stood first: the oldest commit that has it, and its name there. Whoever copies or moves it later does not make a new key, and the place that we name does not change any more. */
+function firstPlaces(repository: string): Map<string, Place> {
+  const places = new Map<string, Place>(), parts = git(repository, ["log", "--all", "--date-order", "--reverse", "-m", "--raw", "--no-abbrev", "--no-renames", "-z", "--format=%H"]).toString("utf8").split("\0");
+  let commit = "";
+  for (let n = 0; n < parts.length; n++) {
+    const part = parts[n]!.trim(), id = part.match(/^:\d{6} \d{6} [0-9a-f]{40} ([0-9a-f]{40}) [A-Z]$/)?.[1];
+    if (/^[0-9a-f]{40}$/.test(part)) commit = part;
+    if (!id) continue;
+    const file = parts[++n]!; // its name is the next part
+    if (!places.has(id)) places.set(id, { file, commit, nth: places.size });
+  }
+  return places;
 }
 
 /** Every key that was ever in this repository: its kind, its file, and the commit that brought it in. The same kind in the same file is one key, however often the file was changed since. */
 export async function keysInHistory(address: string, work: string): Promise<CodeKey[]> {
-  const names = unpack(address, work), found = new Map<string, CodeKey>();
-  for (const { kind, at } of keysIn(JSON.parse(await keysInFiles(join(work, "files"))) as KeyReport)) {
-    const [, id = "", line = "0"] = at.match(/([0-9a-f]{40}):(\d+)$/) ?? [], file = cut(names.get(id) ?? "", 180);
-    if (found.has(`${kind} ${file}`) || found.size === MOST) continue;
-    const commit = git(join(work, "git"), ["log", "--all", "--reverse", "-m", "--format=%H", `--find-object=${id}`]).toString("latin1").slice(0, 40);
-    found.set(`${kind} ${file}`, { kind, at: `${file}:${line}`, commit: /^[0-9a-f]{40}$/.test(commit) ? commit : null });
+  unpack(address, work);
+  const places = firstPlaces(join(work, "git")), found = new Map<string, CodeKey>();
+  const seen = keysIn(JSON.parse(await keysInFiles(join(work, "files"))) as KeyReport).map(({ kind, at }) => {
+    const [, id = "", line = "0"] = at.match(/([0-9a-f]{40}):(\d+)$/) ?? [];
+    return { kind, line, ...places.get(id) ?? { file: "", commit: null, nth: Infinity } };
+  });
+  for (const { kind, line, file, commit } of seen.sort((a, b) => a.nth === b.nth ? 0 : a.nth - b.nth)) { // the oldest first
+    const name = cut(file, 180);
+    if (found.has(`${kind} ${name}`) || found.size === MOST) continue;
+    found.set(`${kind} ${name}`, { kind, at: `${name}:${line}`, commit });
   }
   return [...found.values()];
 }
