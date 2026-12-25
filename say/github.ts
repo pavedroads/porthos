@@ -6,14 +6,20 @@ export const CLIENT = "Iv23liVeXX9GdJ72gkg1"; // the App pavedroads-porthos. Eve
 export type Call = (method: string, path: string, body?: object) => Promise<{ status: number; json: any }>;
 
 /** Every call goes through here. An answer that we did not expect is an error, without what stands in it, because strangers read our lines. */
-export function caller(token: string, api = "https://api.github.com"): Call {
+export function caller(token: string, api = "https://api.github.com", minute = 60_000): Call {
   return async (method, path, body) => {
-    for (let tries = 1; ; tries++) {
+    for (let tries = 1, waits = 1; ; tries++) {
       const answer = await fetch(`${api}${path}`, {
         method, signal: AbortSignal.timeout(30_000), ...(body ? { body: JSON.stringify(body) } : {}),
         headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", ...(body ? { "content-type": "application/json" } : {}) },
       }).catch(() => undefined);
       const text = await answer?.text().catch(() => undefined);
+      // GitHub takes about 80 new issues a minute, then it says how long to wait. It has made nothing, so asking again is safe for a new issue too.
+      if (answer && [403, 429].includes(answer.status) && (answer.headers.has("retry-after") || /rate limit/i.test(text ?? "")) && waits++ <= 5) {
+        tries--;
+        await sleep(Math.min(5, Math.max(1, Number(answer.headers.get("retry-after")) / 60 || 1)) * minute);
+        continue;
+      }
       if (answer && text !== undefined && answer.status < 500 && answer.status !== 429) return { status: answer.status, json: text ? JSON.parse(text) : undefined };
       // Asking again is harmless for reading, changing and deleting. A thing that was made may be there already, so nobody makes it twice: the caller looks first.
       if (tries === 4 || method === "POST") throw new Error(`GitHub does not answer to ${method}`);

@@ -26,7 +26,8 @@ export function run(command: string, args: string[], minutes: number, most = 256
   });
 }
 
-const inside = (image: string, folders: Record<string, string>, args: string[], walls = ["--network", "none"]): string[] =>
+/** The command for one container: `walls` says which network it has. */
+export const inside = (image: string, folders: Record<string, string>, args: string[], walls = ["--network", "none"]): string[] =>
   ["run", ...WALLS, ...walls, ...Object.entries(SETTINGS).flatMap(([name, value]) => ["--env", `${name}=${value}`]), ...Object.entries(folders).flatMap(([from, to]) => ["--volume", `${resolve(from)}:${to}`]), image, ...args];
 
 /** The newest list of flaws. This container has a network, and it never sees an image. */
