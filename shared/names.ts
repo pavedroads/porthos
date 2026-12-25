@@ -4,6 +4,8 @@ export const ORGANISATION = "pavedroads";
 export const NUMBER = "372887418";
 export const REGISTRY = "ghcr.io/pavedroads";
 export const HERE = "pavedroads/porthos";
+/** Our handbook. */
+export const SITE = "https://pavedroads.dev";
 export const RESULTS = "pavedroads/porthos-results";
 /** What Porthos signs in as, and the only one whose findings count. */
 export const US = "pavedroads-porthos[bot]";

@@ -8,7 +8,7 @@ import { keysInHistory, writeTestRepository } from "../code.ts";
 
 const docker = spawnSync("docker", ["version"], { stdio: "ignore" }).status === 0;
 
-test("A key in an old commit", { skip: docker ? false : "no Docker here" }, async () => {
+test("A key in an old commit", { skip: docker || process.env["CI"] ? false : "no Docker here" }, async () => {
   const folder = mkdtempSync(join(tmpdir(), "code-")), { old, forgotten } = writeTestRepository(join(folder, "test"));
   const keys = await keysInHistory(join(folder, "test"), join(folder, "look"));
   assert.deepEqual(keys.sort((a, b) => a.at < b.at ? -1 : 1), [

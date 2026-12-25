@@ -25,6 +25,7 @@ test("New flaw, old image", () => {
     "images/nats.yaml": `kind: Image\nname: nats\nuse: as-is\nimage: docker.io/library/nats:2@${digest("f")}\nends: 2027-01\n`,
     "images/node-26.yaml": `kind: Image\nname: node-26\nuse: base\nimage: gcr.io/distroless/nodejs26:nonroot@${digest("1")}\nends: 2027-09\n`,
   }));
+  assert.equal(list.find(one => one.name === "refunds")!.version, "v1.0.0");
   assert.deepEqual(list.map(one => `${one.name} ${one.image[7]}`), ["images/nats f", "images/node-26 1", "ledger a", "ledger b", "pave d", "refunds c"], "each image once, whoever changed it last");
 });
 

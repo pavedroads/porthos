@@ -5,12 +5,12 @@ import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Answer, nothing } from "../shared/answer.ts";
-import { asked } from "../shared/asked.ts";
+import { type Asked, asked } from "../shared/asked.ts";
 import { readLists } from "../shared/lists.ts";
 import { ORGANISATION } from "../shared/names.ts";
 import { evenOut, handedOver } from "../shared/run.ts";
 import { seal } from "../shared/seal.ts";
-import { bring, layersOf } from "./image.ts";
+import { bring, layersOf, movedTo } from "./image.ts";
 import { fetchLists, flawsOf, keysOf } from "./open.ts";
 import { checkProofs } from "./proofs.ts";
 import { type FlawReport, type KeyReport, flawsIn, keysIn, listIs, packagesIn } from "./short.ts";
@@ -36,7 +36,7 @@ async function scannersWork(folder: string, lists: string): Promise<boolean> {
   return MUST_FIND.flaws.every(id => flaws.includes(id)) && keys.length >= MUST_FIND.keys;
 }
 
-export async function look(name: string, image: string): Promise<Answer> {
+export async function look({ name, image, version }: Asked): Promise<Answer> {
   const work = mkdtempSync(join(tmpdir(), "look-")), lists = join(work, "lists"), who = { name, image };
   mkdirSync(lists);
   chmodSync(lists, 0o777); // the scanner writes here, and in its container it is nobody
@@ -46,7 +46,8 @@ export async function look(name: string, image: string): Promise<Answer> {
   if (!fetched) return nothing(who, "not-looked", "list-missing");
   if (!await scannersWork(join(work, "test"), lists)) return nothing(who, "not-looked", "test-missed");
   const folder = join(work, "image");
-  let brought;
+  let brought, moved: string | null = null;
+  if (version) try { moved = await movedTo(`${ORGANISATION}/${name}`, version, image); } catch { /* nobody starts an image by its name, so a name that is gone does no harm */ }
   try { brought = await bring(`${ORGANISATION}/${name}`, image, folder); } catch { return nothing(who, "not-looked", "cannot-fetch"); }
   try {
     const [flawText, keyText] = await Promise.all([flawsOf(folder, lists), keysOf(folder)]);
@@ -54,17 +55,17 @@ export async function look(name: string, image: string): Promise<Answer> {
     if (old) return nothing(who, "not-looked", old);
     if (packagesIn(keyReport) === 0) return nothing(who, "not-looked", "cannot-read");
     const below = proof.base ? new Set(name.startsWith("images/") ? brought.layers : await layersOf(`${ORGANISATION}/images/${proof.base.name}`, proof.base.digest)) : new Set<string>();
-    return { ...who, state: "looked", why: null, looked: new Date().toISOString(), build: proof.build, base: proof.base, ...flawsIn(flawReport, below, inUse), keys: keysIn(keyReport) };
+    return { ...who, state: "looked", why: null, looked: new Date().toISOString(), build: proof.build, base: proof.base, moved, ...flawsIn(flawReport, below, inUse), keys: keysIn(keyReport) };
   } catch {
     return nothing(who, "not-looked", "cannot-read");
   }
 }
 
 if (import.meta.main) {
-  const started = Date.now(), number = Number(process.argv[2] ?? 0), { name, image } = asked(number);
+  const started = Date.now(), number = Number(process.argv[2] ?? 0), what = asked(number), { name, image } = what;
   console.log("Fetching the lists. Checking where the image comes from. Opening it in a container without a network.");
   let answer: Answer;
-  try { answer = await look(name, image); } catch { answer = nothing({ name, image }, "not-looked", "broken"); }
+  try { answer = await look(what); } catch { answer = nothing({ name, image }, "not-looked", "broken"); }
   const lock = (await handedOver("key", started + 40 * 60_000)).toString("utf8").trim();
   mkdirSync("work/answer", { recursive: true });
   writeFileSync("work/answer/answer", seal(JSON.stringify(answer), lock, `${process.env["GITHUB_RUN_ID"]} ${number}`));

@@ -23,7 +23,7 @@ say "gets more rights" "grep -E '^Cap(Prm|Eff|Bnd):' /proc/self/status | grep -v
 say "writes into its own tmp" "touch /tmp/changed"
 `;
 
-test("An image that attacks the scanner", { skip: docker ? false : "no Docker here" }, async () => {
+test("An image that attacks the scanner", { skip: docker || process.env["CI"] ? false : "no Docker here" }, async () => {
   const folder = mkdtempSync(join(tmpdir(), "walls-"));
   writeFileSync(join(folder, "index.json"), "{}");
   const out = await run("docker", inside(TRIVY, { [folder]: "/image:ro" }, ["-c", TRIES], ["--network", "none", "--entrypoint", "sh"]), 5);

@@ -5,10 +5,10 @@ export type Flaw = { id: string; package: string; version: string; in: "base" | 
 export type Key = { kind: string; at: string };
 export type State = "looked" | "no-proof" | "not-looked";
 export type Why = null | "name" | "build-record" | "parts-list" | "copy" | "list-missing" | "list-too-old" | "test-missed" | "cannot-fetch" | "cannot-read" | "too-much" | "broken";
-/** All that the job which opens an image can say. `more` counts the flaws that are not serious and that nobody uses. */
+/** All that the job which opens an image can say. `moved`: the other image to which the name of this version leads now. `more` counts the flaws that are not serious and that nobody uses. */
 export type Answer = {
   name: string; image: string; state: State; why: Why; looked: string;
-  build: string | null; base: { name: string; digest: string } | null; flaws: Flaw[]; keys: Key[]; more: number;
+  build: string | null; base: { name: string; digest: string } | null; moved: string | null; flaws: Flaw[]; keys: Key[]; more: number;
 };
 
 const schema = JSON.parse(readFileSync(new URL("answer.schema.json", import.meta.url), "utf8")) as Schema;
@@ -35,4 +35,4 @@ export function readCodeAnswer(text: string): CodeAnswer {
 }
 
 export const nothing = (asked: { name: string; image: string }, state: State, why: Why, now = new Date()): Answer =>
-  ({ ...asked, state, why, looked: now.toISOString(), build: null, base: null, flaws: [], keys: [], more: 0 });
+  ({ ...asked, state, why, looked: now.toISOString(), build: null, base: null, moved: null, flaws: [], keys: [], more: 0 });

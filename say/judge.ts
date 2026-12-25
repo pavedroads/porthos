@@ -2,7 +2,7 @@
 import type { Answer, Flaw } from "../shared/answer.ts";
 import type { Lists } from "../shared/lists.ts";
 
-export type Kind = "flaw" | "key" | "base" | "blocked" | "proof";
+export type Kind = "flaw" | "key" | "base" | "blocked" | "proof" | "moved";
 /** One thing that is wrong with one image. `key` is its name for good: the same thing found again has the same key. */
 export type Seen = { key: string; kind: Kind; holds: boolean; flaw?: Flaw; at?: string; what?: string; since: string | null; lastDay: string | null; exception: string | null };
 export type Verdict = { answer: "ready" | "holds" | "not-looked"; seen: Seen[]; exceptions: string[] };
@@ -33,6 +33,7 @@ export function judge(answer: Answer, lists: Lists, known: Known, now: Date): Ve
     if (!card || (card.use !== "base" && !answer.name.startsWith("images/"))) add({ key: `base ${name}`, kind: "base", what: "left", exception, holds: !exception });
     else if (card.ends < today.slice(0, 7)) add({ key: `base ${name}`, kind: "base", what: "ended", since: card.ends, exception, holds: !exception });
   }
+  if (answer.moved) add({ key: `moved ${answer.name} ${answer.image.slice(7, 19)}`, kind: "moved", what: answer.moved, holds: false });
   for (const { kind, at } of answer.keys) add({ key: `key ${answer.name} ${kind} ${at}`, kind: "key", at, what: kind });
   for (const flaw of answer.flaws) {
     const key = `${flaw.id} ${flaw.package}`, before = known(key);

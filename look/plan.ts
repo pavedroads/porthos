@@ -18,7 +18,8 @@ function cells(folder: string): Asked[] {
   return readdirSync(apps, { withFileTypes: true }).filter(one => one.isDirectory()).flatMap(one => yaml(join(apps, one.name))).map(file => {
     const text = readFileSync(file, "utf8"), name = field(text, "app"), image = field(text, "image");
     if (!isName(name) || !isDigest(image)) throw new Error(`${file.slice(folder.length + 1)} names no app or no image`);
-    return { name, image };
+    const version = field(text, "version");
+    return version ? { name, image, version } : { name, image };
   });
 }
 
