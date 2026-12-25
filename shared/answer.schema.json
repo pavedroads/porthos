@@ -3,7 +3,7 @@
   "title": "The short answer that the job which opens an image hands to the job which can sign",
   "type": "object",
   "additionalProperties": false,
-  "required": ["name", "image", "state", "why", "looked", "build", "base", "flaws", "keys", "more"],
+  "required": ["name", "image", "state", "why", "looked", "build", "base", "moved", "flaws", "keys", "more"],
   "properties": {
     "name": {"type": "string", "pattern": "^(images/)?[a-z0-9][a-z0-9-]{0,39}$"},
     "image": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
@@ -20,6 +20,7 @@
         "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
       }
     },
+    "moved": {"type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$"},
     "flaws": {
       "type": "array",
       "maxItems": 400,

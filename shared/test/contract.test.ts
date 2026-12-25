@@ -6,10 +6,10 @@ import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { wrongWith } from "@pavedroads/specs/evidence";
-import { statements, tools, plain } from "@pavedroads/specs/words";
+import { plain, site, statements, tools } from "@pavedroads/specs/words";
 import { World, answer, digest, flaw } from "../../say/test/play.ts";
 import { readLists } from "../lists.ts";
-import { BUILD_RECORD, COPY, PARTS_LIST, READY, signerOf } from "../names.ts";
+import { BUILD_RECORD, COPY, PARTS_LIST, READY, SITE, signerOf } from "../names.ts";
 
 const image = digest("a");
 
@@ -28,6 +28,7 @@ test("what Porthos signs fits the contract", async () => {
 test("the names of the statements are those of the contract", () => {
   assert.equal(READY, statements.ready);
   assert.equal(COPY, statements.copy);
+  assert.equal(SITE, site);
   assert.deepEqual([BUILD_RECORD, PARTS_LIST].filter(type => !(Object.values(statements) as string[]).includes(type)), []);
   for (const name of [...tools, ...plain]) assert.notEqual(signerOf(name)?.kind, "app", `${name} is no app`);
 });

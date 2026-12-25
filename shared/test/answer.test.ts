@@ -4,7 +4,7 @@ import { type Answer, readAnswer, readCodeAnswer } from "../answer.ts";
 
 const image = `sha256:${"a".repeat(64)}`, asked = { name: "refunds", image };
 const flaw = { id: "CVE-2024-9143", package: "openssl", version: "1.1.1w-0+deb11u1", in: "base", serious: true, attacked: false, fix: "1.1.1w-0+deb11u2", since: "2026-02-27" } as const;
-const answer: Answer = { ...asked, state: "looked", why: null, looked: "2026-12-25T06:00:00.000Z", build: "v1.0.0", base: { name: "node-26", digest: image }, flaws: [flaw], keys: [{ kind: "github-pat", at: "/app/settings.env:2" }], more: 12 };
+const answer: Answer = { ...asked, state: "looked", why: null, looked: "2026-12-25T06:00:00.000Z", build: "v1.0.0", base: { name: "node-26", digest: image }, moved: null, flaws: [flaw], keys: [{ kind: "github-pat", at: "/app/settings.env:2" }], more: 12 };
 const read = (change: object): Answer => readAnswer(JSON.stringify({ ...answer, ...change }), asked);
 
 test("an answer in the right form is taken", () => {

@@ -47,6 +47,12 @@ export async function layersOf(repository: string, digest: string, registry = "h
   return (await from.document(image.config.digest, "blobs")).rootfs.diff_ids;
 }
 
+/** Every version has its own name in the registry, and it should lead to one image for good. Gives back the other image when it doesn't. */
+export async function movedTo(repository: string, version: string, digest: string, registry = "https://ghcr.io"): Promise<string | null> {
+  const answer = await new Source(registry, repository).ask(`manifests/${version}`), there = `sha256:${createHash("sha256").update(Buffer.from(await answer.arrayBuffer())).digest("hex")}`;
+  return there === digest ? null : there;
+}
+
 class Source {
   readonly registry: string;
   readonly repository: string;

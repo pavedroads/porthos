@@ -55,13 +55,23 @@ test("A key in an old commit", async () => {
   await world.say([answer("payments", images[1]!)], "2026-12-25", { whole: true, code });
   const [finding, ...more] = world.findings();
   assert.equal(more.length, 0);
-  assert.equal(finding!.title, "A key in the repository payments");
+  assert.equal(finding!.title, "A key in the repository payments: stripe-secret-token");
   assert.match(finding!.body, new RegExp(`config/bank.env:3 in commit ${commit}`));
+  assert.equal(readFinding(finding!.body)!.first, "2026-12-24", "found again, it is still the same finding");
   assert.ok(!finding!.labels.some(label => label.name === "holds"), "the image is clean, so its release goes on");
   finding!.labels.push({ name: CHANGED });
   await world.say([answer("payments", images[1]!)], "2026-12-26", { whole: true, code });
   await world.say([answer("payments", images[1]!)], "2026-12-27", { whole: true, code });
   assert.equal(world.findings().length, 0, "it stands in the history for good, and the old key opens nothing any more");
+});
+
+test("a version whose name leads to another image is told to Security, and holds nothing up", async () => {
+  const world = new World(), [said] = await world.say([answer("payments", images[1]!, { moved: images[2]! })], "2026-12-24", { whole: true }), [finding] = world.findings();
+  assert.equal(said!.answer, "ready");
+  assert.equal(finding!.title, "A version of payments leads to another image now");
+  assert.ok(finding!.body.includes(images[2]!) && !finding!.labels.some(label => label.name === "holds"));
+  await world.say([answer("payments", images[1]!)], "2026-12-25", { whole: true });
+  assert.equal(world.findings().length, 0);
 });
 
 test("only what Porthos wrote is believed", async () => {

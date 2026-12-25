@@ -1,6 +1,7 @@
 // One flaw is one finding, however many images have it. A finding is an issue in porthos-results, and its last lines hold it once more for programs.
 // Each look writes it anew from what it sees. From the issue itself we take over only what this look can't know: the other images, and the exceptions.
 import type { CodeKey } from "../shared/answer.ts";
+import { SITE } from "../shared/names.ts";
 import type { Seen } from "./judge.ts";
 
 export type Place = { version: string | null; in: "base" | "app" | null; holds: boolean; exception: string | null; looked: string };
@@ -77,7 +78,8 @@ export function titleOf(finding: Finding): string {
   const app = finding.key.split(" ")[1] ?? "";
   switch (finding.kind) {
     case "flaw": return `${finding.id} in ${finding.package}`;
-    case "key": return app.startsWith("code/") ? `A key in the repository ${app.slice(5)}` : `A key in ${app}`;
+    case "key": return `A key in ${app.startsWith("code/") ? `the repository ${app.slice(5)}` : app}: ${finding.what}`;
+    case "moved": return `A version of ${app} leads to another image now`;
     case "base": return `The base ${app} ${finding.what === "ended" ? "has ended" : "is not on our list any more"}`;
     case "blocked": return finding.what === "base" ? `Security blocked a build of the base ${finding.key.split(" ").at(-1)}` : `Security blocked an image of ${app}`;
     case "proof": return `Nobody can prove where an image of ${app} comes from`;
@@ -90,6 +92,8 @@ const MISSING: Record<string, string> = {
   "parts-list": "It has a build record, but no signed list of its parts.",
   copy: "Nothing says that it is our copy.",
 };
+/** The page for each kind, for people. */
+const PAGE: Record<Finding["kind"], string> = { flaw: "rules/sec-04", key: "no/a-key-got-out", base: "rules/sec-10", blocked: "rules/sec-01", proof: "rules/sec-01", moved: "rules/sec-01" };
 const long = (day: string): string => new Date(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /** The first lines, for a person: what is wrong, since when, until when, and what to do. */
@@ -104,6 +108,7 @@ function words(finding: Finding): string[] {
     case "key": return [`There is a key or a password in ${finding.key.startsWith("key code/") ? "the history of this repository" : "this image"}. Somebody may have copied it, so taking it out is not enough.`, `Today: get a new one, and end the old one. When you have seen that the old one is refused, put the label \`${CHANGED}\` on this issue.`];
     case "base": return [finding.what === "ended" ? "The maker of this base no longer mends it. Nothing new goes live on it (SEC-10)." : "Security or Platform took this base off the list. Nothing new goes live on it (SEC-10).", "Take the base that the card names as the next one."];
     case "blocked": return ["It stands in `guardrails/blocked.yaml`. The run record behind the line says why."];
+    case "moved": return [`The name of this version in our registry leads to another image: \`${finding.what}\`. Somebody has pushed over it.`, "Nothing of ours starts an image by its name, so what runs is still the right one. Security finds out who did it."];
     case "proof": return [MISSING[finding.what ?? ""] ?? MISSING["name"]!, "Porthos did not open it. Security finds out who pushed it."];
   }
 }
@@ -115,7 +120,7 @@ export function bodyOf(finding: Finding): string {
   });
   const where = finding.at ? [`Where: \`${finding.at}\` (${finding.what})`, ""] : [];
   const table = rows.length > 0 ? ["| Image | What | May go live | Looked at |", "|---|---|---|---|", ...rows] : [finding.key.startsWith("key code/") ? "No image is known to have it." : "Nothing that runs has it any more."];
-  return `${[...words(finding), "", ...where, ...table, ""].join("\n")}\n${START}${JSON.stringify(finding)}${END}\nPorthos writes this text anew at every look. What somebody changes by hand is gone after the next one.\n`;
+  return `${[...words(finding), `What to do: ${SITE}/${PAGE[finding.kind]}/`, "", ...where, ...table, ""].join("\n")}\n${START}${JSON.stringify(finding)}${END}\nPorthos writes this text anew at every look. What somebody changes by hand is gone after the next one.\n`;
 }
 
 export const labelsOf = (finding: Finding, there: string[] = []): string[] =>
