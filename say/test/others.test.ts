@@ -21,7 +21,8 @@ test("Twenty flaws in one Cilium", async () => {
   assert.equal(labels(entry!), "finding,platform");
   assert.match(entry!.body, /\*\*20 serious flaws in it have a mend\.\*\* 1 more has none yet\./, "a flaw in two packages counts once");
   assert.match(entry!.body, /None of them is on the public list of flaws that attackers use/);
-  assert.match(entry!.body, /\| `stdlib` \| `go1\.27\.4` \| `1\.27\.6` \| 19 \|\n\| `golang\.org\/x\/net` \| `v0\.63\.0` \| `0\.64\.0` \| 2 \|/, "from which version on all of them are mended");
+  assert.match(entry!.body, /\| `stdlib` \| `go1\.27\.4` \| `1\.27\.6` \| 19 \|\n\| `golang\.org\/x\/net` \| `v0\.63\.0` \| `0\.64\.0` \| 2 \|/, "which version the package needs at least");
+  assert.match(entry!.body, /\| Needs at least \|/, "the scanner knows the mend for the line that is there, and a newer line may be mended later");
   assert.match(entry!.body, /The scanner names no newer version of the program itself/);
   assert.match(entry!.body, /What to do: look for the maker's first version after `v1\.19\.12` .* names this image: `rules\/start-images\/platform\.txt`, `stores\/images\.list`/);
   assert.equal(readFinding(entry!.body)!.team, "platform");

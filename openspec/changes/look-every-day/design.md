@@ -53,6 +53,7 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 - [The pull request with the fix shows that there was a flaw] → The fix is public by then. Its text says what moves, and not how to attack.
 - [The scanner takes a Go package without a version for older than everything, and names flaws from years ago] → In images of others, a fix from before the day of that commit does not count. When it is missing on a side branch, we miss the flaw there.
 - [The scanner knows the packages inside an image, and hardly ever a newer version of the program itself] → The entry says so. It names the versions that the maker has to build with, and Platform compares them with the maker's notes.
+- [The scanner knows the mend in the line of versions that is there, and in a newer line the same flaw may be mended later] → The entry says "at least". `look/alone.ts` shows what is in a newer version before anybody takes it, and the next daily look sees it anyway.
 - [A file in an image of others takes over the machine that it shares] → Then up to 14 answers can be wrong. They are locked one by one, they hold no release up, and the next round makes them anew.
 - [A key in `node_modules` stops nothing] → Packages of others bring keys for their own tests, and no exception helps against a key. Security hears of each one, once for each package.
 - [The App still has a private key] → GitHub trusts `look.yml` without it, but whoever has the key can write findings and take a "ready" away. An owner deletes it at GitHub. It can't sign a "ready".
