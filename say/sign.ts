@@ -1,7 +1,7 @@
 // Signs a statement with the sign-in of this run, the same way as GitHub's own action, in a few lines that we can read.
 // Nobody else's program runs in the job that can sign. And one step does it all, so a stranger can't see from the steps whether there was something to sign.
 import { type KeyObject, X509Certificate, createHash, generateKeyPairSync, sign, verify } from "node:crypto";
-import { HERE } from "../shared/names.ts";
+import { HERE, READY } from "../shared/names.ts";
 import { type Call, runPass } from "./github.ts";
 
 const CERTIFICATES = "https://fulcio.sigstore.dev/api/v2/signingCert", LOG = "https://rekor.sigstore.dev/api/v1/log/entries";
@@ -63,6 +63,18 @@ export async function publish(call: Call, bundle: object): Promise<number> {
   const made = await call("POST", `/repos/${HERE}/attestations`, { bundle });
   if (made.status !== 201) throw new Error(`GitHub does not take the signature: ${made.status}`);
   return made.json.id as number;
+}
+
+/** The numbers of every "ready" that GitHub keeps for this image, also of one that was never written down, because its run broke off. GitHub says a number only in the address of the file. */
+export async function readyFor(call: Call, digest: string): Promise<number[]> {
+  const there = await call("GET", `/repos/${HERE}/attestations/${digest}?per_page=100&predicate_type=${encodeURIComponent(READY)}`);
+  if (there.status === 404) return [];
+  if (there.status !== 200) throw new Error(`GitHub does not say which signatures there are: ${there.status}`);
+  return (there.json.attestations as { bundle_url?: string }[]).map(one => {
+    const number = Number(one.bundle_url?.match(/\/(\d+)\.json/)?.[1]);
+    if (!number) throw new Error("GitHub does not say the number of a signature");
+    return number;
+  });
 }
 
 /** Takes one signature back by its number. Afterwards nobody who asks GitHub finds it. */

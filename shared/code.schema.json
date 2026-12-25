@@ -8,25 +8,28 @@
     "looked": {"type": "string", "pattern": "^20\\d\\d-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d{3})?Z$"},
     "repositories": {
       "type": "array",
-      "maxItems": 300,
+      "maxItems": 600,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "looked", "keys"],
+        "required": ["name", "part", "looked", "keys", "more"],
         "properties": {
           "name": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,100}$"},
+          "part": {"enum": ["ours", "outside"]},
           "looked": {"type": "boolean"},
+          "more": {"type": "integer", "minimum": 0, "maximum": 1000000},
           "keys": {
             "type": "array",
             "maxItems": 30,
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["kind", "at", "commit"],
+              "required": ["kind", "at", "commit", "print"],
               "properties": {
                 "kind": {"type": "string", "pattern": "^[a-z0-9-]{1,60}$"},
                 "at": {"type": "string", "pattern": "^[A-Za-z0-9@._+/:~-]{1,200}$"},
-                "commit": {"type": ["string", "null"], "pattern": "^[0-9a-f]{40}$"}
+                "commit": {"type": ["string", "null"], "pattern": "^[0-9a-f]{40}$"},
+                "print": {"type": ["string", "null"], "pattern": "^[0-9a-f]{8}$"}
               }
             }
           }

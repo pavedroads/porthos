@@ -4,8 +4,9 @@ import { type Answer, readAnswer, readCodeAnswer } from "../answer.ts";
 
 const image = `sha256:${"a".repeat(64)}`, asked = { name: "refunds", image };
 const flaw = { id: "CVE-2024-9143", package: "openssl", version: "1.1.1w-0+deb11u1", in: "base", serious: true, attacked: false, fix: "1.1.1w-0+deb11u2", since: "2026-02-27" } as const;
-const answer: Answer = { ...asked, state: "looked", why: null, looked: "2026-12-25T06:00:00.000Z", build: "v1.0.0", base: { name: "node-26", digest: image }, moved: null, flaws: [flaw], keys: [{ kind: "github-pat", at: "/app/settings.env:2" }], more: 12 };
-const read = (change: object): Answer => readAnswer(JSON.stringify({ ...answer, ...change }), asked);
+const answer: Answer = { ...asked, state: "looked", why: null, looked: "2026-12-25T06:00:00.000Z", build: "v1.0.0", base: { name: "node-26", digest: image }, moved: null, flaws: [flaw], keys: [{ kind: "github-pat", at: "/app/settings.env:2", print: "0a1b2c3d" }], more: 12 };
+const between = { from: Date.parse("2026-12-25T05:58:00Z"), to: Date.parse("2026-12-25T06:04:00Z") };
+const read = (change: object): Answer => readAnswer(JSON.stringify({ ...answer, ...change }), asked, between);
 
 test("an answer in the right form is taken", () => {
   assert.deepEqual(read({}), answer);
@@ -26,10 +27,18 @@ test("An image that attacks the scanner", () => {
 });
 
 test("the answer about our code has a form too", () => {
-  const key = { kind: "github-pat", at: "settings.env:1", commit: "a".repeat(40) }, code = (keys: object[], more = {}) => JSON.stringify({ looked: "2026-12-25T06:00:00.000Z", repositories: [{ name: "refunds", looked: true, keys }], ...more });
-  assert.equal(readCodeAnswer(code([key])).repositories[0]!.keys.length, 1);
-  assert.throws(() => readCodeAnswer(code([{ ...key, text: "the key itself" }])), /a field too many/);
-  assert.throws(() => readCodeAnswer(code([{ ...key, commit: "main" }])), /wrong form/);
-  assert.throws(() => readCodeAnswer(code([{ ...key, at: "a`b" }])), /wrong form/);
-  assert.throws(() => readCodeAnswer(code(Array(31).fill(key))), /too many lines/);
+  const key = { kind: "github-pat", at: "settings.env:1", commit: "a".repeat(40), print: null }, code = (keys: object[], more = {}) => JSON.stringify({ looked: "2026-12-25T06:00:00.000Z", repositories: [{ name: "refunds", part: "ours", looked: true, more: 0, keys }], ...more });
+  assert.equal(readCodeAnswer(code([key]), between).repositories[0]!.keys.length, 1);
+  assert.throws(() => readCodeAnswer(code([{ ...key, text: "the key itself" }]), between), /a field too many/);
+  assert.throws(() => readCodeAnswer(code([{ ...key, commit: "main" }]), between), /wrong form/);
+  assert.throws(() => readCodeAnswer(code([{ ...key, at: "a`b" }]), between), /wrong form/);
+  assert.throws(() => readCodeAnswer(code(Array(31).fill(key)), between), /too many lines/);
+});
+
+test("an answer counts only when it was made in this run, by the clock of whoever signs", () => {
+  for (const looked of ["2099-12-31T00:00:00.000Z", "2026-12-25T06:07:00.000Z", "2026-12-25T05:55:00.000Z", "2026-12-24T06:00:00.000Z"]) assert.throws(() => read({ looked }), /not in this run/, looked);
+  for (const looked of ["2026-12-25T99:99:99Z", "2026-02-31T00:00:00Z"]) assert.throws(() => read({ looked }), /not in this run/, "a time that does not exist");
+  assert.equal(read({ looked: "2026-12-25T06:05:00.000Z" }).looked, "2026-12-25T06:05:00.000Z", "two clocks may differ a little");
+  for (const since of ["2026-13-45", "2026-02-31", "2027-03-01"]) assert.throws(() => read({ flaws: [{ ...flaw, since }] }), /a day that does not exist or has not come yet/, since);
+  assert.throws(() => readCodeAnswer(JSON.stringify({ looked: "2099-12-31T00:00:00.000Z", repositories: [] }), between), /not in this run/);
 });

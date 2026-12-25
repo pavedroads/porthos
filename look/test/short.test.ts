@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type FlawReport, MOST_FLAWS, flawsIn, keysIn, listIs, packagesIn } from "../short.ts";
+import { type FlawReport, MOST_FLAWS, flawsIn, keysIn, listIs, packagesIn, printOf } from "../short.ts";
 
 type Found = FlawReport["matches"][number];
 const found = (vulnerability: Partial<Found["vulnerability"]> = {}, artifact: Partial<Found["artifact"]> = {}, relatedVulnerabilities: Found["relatedVulnerabilities"] = []): Found =>
@@ -47,6 +47,17 @@ test("a long list never hides what stops a release, and a strange name becomes a
 
 test("The key of the card processor", () => {
   const report = { Results: [{ Target: "/app/settings.env", Packages: [{}, {}], Secrets: [{ RuleID: "GitHub-PAT", StartLine: 2, Match: "GITHUB_TOKEN=****" }, { RuleID: "GitHub-PAT", StartLine: 2 }] }] };
-  assert.deepEqual(keysIn(report), [{ kind: "github-pat", at: "/app/settings.env:2" }], "its kind and its place, and nothing of the key");
+  assert.deepEqual(keysIn(report).map(({ kind, at }) => ({ kind, at })), [{ kind: "github-pat", at: "/app/settings.env:2" }], "its kind and its place");
+  assert.ok(!JSON.stringify(keysIn(report)).includes("****"), "and nothing of the key");
   assert.deepEqual([packagesIn(report), packagesIn({})], [2, 0]);
+});
+
+test("a key has the same checksum wherever it stands, and another key has another one", () => {
+  const print = (kind: string, text: string) => printOf(kind, Buffer.from(text)), one = "x7".repeat(18), pem = (tail: string, end = "\n") => `b3BlbnNzaC1rZXktdjEAAAAABG5vbmU${end}${tail}${end}-----END OPENSSH PRIVATE KEY-----`;
+  assert.match(print("github-pat", one)!, /^[0-9a-f]{8}$/);
+  for (const behind of ["\nA=1", '", "a": 1}', "'", " # note", ";return"]) assert.equal(print("github-pat", one + behind), print("github-pat", one), "whatever comes after it");
+  assert.notEqual(print("github-pat", `${one}y`), print("github-pat", one));
+  assert.notEqual(print("private-key", pem("AAAA")), print("private-key", pem("BBBB")), "the first line of such keys is the same, so the whole key counts");
+  assert.equal(print("private-key", pem("AAAA", "\\n")), print("private-key", pem("AAAA")), "also when it stands on one line");
+  assert.deepEqual([printOf("github-pat", undefined), print("github-pat", ""), print("github-pat", "short")], [null, null, null]);
 });

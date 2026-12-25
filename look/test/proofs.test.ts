@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Lists } from "../../shared/lists.ts";
 import { identityOf, signerOf } from "../../shared/names.ts";
-import { type Ask, checkProofs } from "../proofs.ts";
+import { type Sources, checkProofs, compare, statementsAt, trustedKeys } from "../proofs.ts";
 
 const image = `sha256:${"a".repeat(64)}`, other = `sha256:${"b".repeat(64)}`, base = `sha256:${"c".repeat(64)}`;
 const lists = { versions: { app: ["v1.0.0", "v1.1.0"], tool: ["v1.0.0"] } } as Lists;
@@ -13,16 +16,20 @@ const signedBy = (version: string, change: Partial<Record> = {}): Record[] => ["
   ...(type.includes("spdx") ? { predicate: partsList } : {}), ...change,
 }));
 
-/** Answers as `gh attestation verify` does: it knows the records above and compares all that it was asked to compare. */
-const github = (records: Record[]): Ask => async args => {
-  const option = (name: string): string => args[args.indexOf(name) + 1] ?? "", [, , address = ""] = args;
-  const good = records.filter(one => address === `oci://ghcr.io/pavedroads/${one.name}@${one.image}` && option("--repo") === one.repository && new RegExp(option("--cert-identity-regex")).test(one.signer)
+/** Plays GitHub, the registry and `gh attestation verify`: it knows the records above and compares all that it was asked to compare. */
+const github = (records: Record[]): Sources => ({
+  statements: async (_repository, digest, type) => records.filter(one => digest === image && one.type === type),
+  image: async (name, digest) => Buffer.from(`${name}@${digest}`),
+  compare: async (about, statements, args) => {
+  const option = (name: string): string => args[args.indexOf(name) + 1] ?? "";
+  const good = (statements as Record[]).filter(one => about.toString() === `${one.name}@${one.image}` && option("--repo") === one.repository && new RegExp(option("--cert-identity-regex")).test(one.signer)
     && option("--source-ref") === one.ref && option("--predicate-type") === one.type && args.includes("--deny-self-hosted-runners"));
   return good.length === 0 ? undefined : JSON.stringify(good.map(one => ({ verificationResult: {
     signature: { certificate: { sourceRepositoryOwnerIdentifier: one.owner, subjectAlternativeName: one.signer } },
     statement: { subject: [{ name: one.name, digest: { sha256: one.image.slice(7) } }], predicate: one.predicate ?? {} },
   } })));
-};
+  },
+});
 const why = async (name: string, records: Record[]): Promise<string | null> => (await checkProofs(name, image, lists, github(records))).why;
 
 test("Pushed by hand", async () => {
@@ -55,4 +62,38 @@ test("an image of our shared build is opened, and so is our copy", async () => {
   assert.deepEqual(await checkProofs("images/node-26", image, lists, github([copy])), { why: null, build: null, base: { name: "node-26", digest: image } });
   assert.equal(await why("images/node-26", [{ ...copy, predicate: { name: "java-25" } }]), "copy", "our copy of something else");
   assert.equal(await why("images/node-26", signedBy("v1.0.0", { name: "images/node-26", repository: "pavedroads/images" })), "copy");
+});
+
+test("when GitHub, the registry or the keys can't be reached, nobody has looked, and that is no no", async t => {
+  const good = github(signedBy("v1.0.0")), broken = async (): Promise<never> => { throw new Error("not reached"); };
+  for (const change of [{ statements: broken }, { image: broken }, { compare: broken }]) await assert.rejects(checkProofs("refunds", image, lists, { ...good, ...change }), /not reached/);
+  let status = 503, body = "{}", asked = 0;
+  const server = createServer((_, response) => { asked++; response.writeHead(status).end(body); });
+  await new Promise<void>(done => { server.listen(0, "127.0.0.1", done); });
+  t.after(() => server.close());
+  const address = `http://127.0.0.1:${(server.address() as AddressInfo).port}`, ask = (api = address): Promise<object[]> => statementsAt("refunds", image, "x", api, 1);
+  await assert.rejects(ask(), /does not say/);
+  assert.equal(asked, 3, "it asks three times");
+  await assert.rejects(ask("http://127.0.0.1:1"), /does not say/);
+  [status, body] = [200, '{"attestations":[{"bundle":null}]}'];
+  await assert.rejects(ask(), /does not say/, "a statement that does not come along");
+  body = "<html>";
+  await assert.rejects(ask(), /does not say/);
+  [status, body] = [404, "{}"];
+  assert.deepEqual(await ask(), [], "there is none, and that is an answer");
+  [status, body] = [200, '{"attestations":[]}'];
+  assert.deepEqual(await ask(), []);
+  [status, body] = [200, '{"attestations":[{"bundle":{"a":1}}]}'];
+  assert.deepEqual(await ask(), [{ a: 1 }]);
+});
+
+test("the real command says yes to our copy, no to another image, and nothing when the keys do not come", async t => {
+  const { image: bytes, statement, args } = JSON.parse(readFileSync(new URL("../known-good.json", import.meta.url), "utf8")), before = process.env["HTTPS_PROXY"];
+  t.after(() => { if (before === undefined) delete process.env["HTTPS_PROXY"]; else process.env["HTTPS_PROXY"] = before; });
+  process.env["HTTPS_PROXY"] = "http://127.0.0.1:9";
+  await assert.rejects(trustedKeys(), /do not come/);
+  if (before === undefined) delete process.env["HTTPS_PROXY"]; else process.env["HTTPS_PROXY"] = before;
+  assert.match(await compare(Buffer.from(bytes, "base64"), [statement], args) ?? "", /images\/node-26/);
+  assert.equal(await compare(Buffer.from("{}"), [statement], args), undefined, "another image");
+  assert.equal(await compare(Buffer.from(bytes, "base64"), [statement], args.map((one: string) => one.replace("copy.yml", "other.yml"))), undefined, "another signer");
 });

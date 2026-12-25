@@ -12,15 +12,15 @@ import { evenOut, handedOver } from "../shared/run.ts";
 import { seal } from "../shared/seal.ts";
 import { layersOf, movedTo } from "./image.ts";
 import { fetchLists } from "./open.ts";
-import { checkProofs } from "./proofs.ts";
+import { REAL, checkProofs } from "./proofs.ts";
 import { flawsInUse, scannersWork, see } from "./see.ts";
 
-export async function look({ name, image, version }: Asked): Promise<Answer> {
+export async function look({ name, image, version, repository }: Asked): Promise<Answer> {
   const work = mkdtempSync(join(tmpdir(), "look-")), lists = join(work, "lists"), who = { name, image };
   mkdirSync(lists);
   chmodSync(lists, 0o777); // the scanner writes here, and in its container it is nobody
   const today = readLists("guardrails", "images");
-  const [proof, fetched, inUse] = await Promise.all([checkProofs(name, image, today), fetchLists(lists).then(() => true, () => false), flawsInUse()]);
+  const [proof, fetched, inUse] = await Promise.all([checkProofs(name, image, today, REAL, repository), fetchLists(lists).then(() => true, () => false), flawsInUse()]);
   if (proof.why) return nothing(who, "no-proof", proof.why);
   if (!fetched) return nothing(who, "not-looked", "list-missing");
   if (!await scannersWork(join(work, "test"), lists)) return nothing(who, "not-looked", "test-missed");

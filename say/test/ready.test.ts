@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { nothing } from "../../shared/answer.ts";
-import { BASE, World, answer, digest, flaw, lists } from "./play.ts";
+import { SAID, readSaid } from "../results.ts";
+import { BASE, World, answer, digest, flaw, key, lists } from "./play.ts";
 
 const image = digest("a");
 /** What Porthos says about one image of `payouts` in a new world. */
@@ -39,7 +40,7 @@ test("Attackers use it", async () => {
 
 test("what else stops a ready: a key, a base that ended or left the list, and what Security blocked", async () => {
   assert.equal(await says({}), "ready");
-  assert.equal(await says({ keys: [{ kind: "github-pat", at: "/app/settings.env:2" }] }), "holds");
+  assert.equal(await says({ keys: [key("github-pat", "/app/settings.env:2")] }), "holds");
   const ends = (month: string) => lists({ cards: new Map([["node-26", { name: "node-26", use: "base", ends: month }]]) });
   assert.equal(await says({}, "2027-09-30", ends("2027-09")), "ready", "the last day of the last month");
   assert.equal(await says({}, "2027-10-01", ends("2027-09")), "holds");
@@ -125,4 +126,50 @@ test("Pushed by hand", async () => {
   const [finding] = world.findings();
   assert.equal(finding!.title, "Nobody can prove where an image of refunds comes from");
   assert.ok(finding!.labels.some(label => label.name === "holds") && finding!.body.includes(image));
+});
+
+test("a ready that was signed before the run broke off is taken back by the next no", async () => {
+  const world = new World(), real = world.github.call, one = answer("payments", image);
+  world.github.call = async (method, path, body) => { if (world.signatures.size > 0 && ["POST", "PATCH"].includes(method) && path.includes("/issues")) throw new Error("GitHub does not answer"); return real(method, path, body); };
+  await assert.rejects(world.say([one]), /does not answer/);
+  world.github.call = real;
+  assert.equal(world.signatures.size, 1, "it is there, and nobody has written it down");
+  await world.say([{ ...one, flaws: [flaw({ attacked: true })] }], "2026-12-26", { whole: true });
+  assert.deepEqual([world.signatures.size, world.taken], [0, [1]]);
+});
+
+test("a new ready is written down before the older one goes", async () => {
+  const world = new World(), one = answer("payments", image);
+  await world.say([one], "2026-12-24");
+  world.stuck = true;
+  await assert.rejects(world.say([one]), /does not take it back/);
+  assert.equal(readSaid(world.github.issues.find(issue => issue.title === SAID)!.body)["payments@aaaaaaaaaaaa"]!.ready, 2);
+});
+
+test("when it can't sign, Porthos says not looked, and the older ready counts until its end", async () => {
+  const world = new World(), one = answer("payments", image);
+  await world.say([one], "2026-12-24");
+  world.down = true;
+  const [said] = await world.say([one]);
+  assert.deepEqual([said!.answer, said!.why, said!.ready, world.signatures.size], ["not-looked", "not-signed", 1, 1]);
+  assert.match(world.github.issues.find(issue => issue.title === SAID)!.body, /\*\*not looked\*\* \(not-signed\)/);
+});
+
+test("when a ready can't be taken back, the no is written all the same, and the next round tries again", async () => {
+  const world = new World(), bad = answer("payments", image, { flaws: [flaw({ attacked: true })] });
+  await world.say([answer("payments", image)], "2026-12-24");
+  world.stuck = true;
+  await assert.rejects(world.say([bad], "2026-12-25", { whole: true }), /does not take it back/);
+  assert.ok(world.findings()[0]!.labels.some(label => label.name === "holds") && world.findings()[0]!.body.includes(image));
+  world.stuck = false;
+  await world.say([bad], "2026-12-26", { whole: true });
+  assert.equal(world.signatures.size, 0);
+});
+
+test("the daily round takes back the ready of an image that has left everything that runs", async () => {
+  const world = new World(), next = answer("payments", digest("b"));
+  await world.say([answer("payments", image)], "2026-12-24");
+  await world.say([next], "2026-12-24");
+  await world.say([next], "2026-12-25", { whole: true });
+  assert.deepEqual([[...world.signatures.keys()], world.taken], [[2], [1]], "and the one of the next version stays");
 });

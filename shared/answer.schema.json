@@ -46,10 +46,11 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["kind", "at"],
+        "required": ["kind", "at", "print"],
         "properties": {
           "kind": {"type": "string", "pattern": "^[a-z0-9-]{1,60}$"},
-          "at": {"type": "string", "pattern": "^[A-Za-z0-9@._+/:~ ()-]{1,300}$"}
+          "at": {"type": "string", "pattern": "^[A-Za-z0-9@._+/:~ ()-]{1,300}$"},
+          "print": {"type": ["string", "null"], "pattern": "^[0-9a-f]{8}$"}
         }
       }
     },

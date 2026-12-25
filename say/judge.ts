@@ -1,17 +1,22 @@
 // What stops a release? The job that opened the image says what it saw. Here, with the clock and the lists of today, we say what it means.
-import type { Answer, Flaw } from "../shared/answer.ts";
+import type { Answer, Flaw, Key } from "../shared/answer.ts";
 import type { Lists } from "../shared/lists.ts";
 
-export type Kind = "flaw" | "key" | "base" | "blocked" | "proof" | "moved";
+export type Kind = "flaw" | "key" | "base" | "blocked" | "proof" | "moved" | "blind";
 /** One thing that is wrong with one image. `key` is its name for good: the same thing found again has the same key. */
 export type Seen = { key: string; kind: Kind; holds: boolean; flaw?: Flaw; at?: string; what?: string; since: string | null; lastDay: string | null; exception: string | null };
 export type Verdict = { answer: "ready" | "holds" | "not-looked"; seen: Seen[]; exceptions: string[] };
-/** What porthos-results knows already about a finding: since when we know the fix, and which exception was given for it, app by app. */
-export type Known = (key: string) => { since: string | null; exceptions: Record<string, string> } | undefined;
+/** What porthos-results knows already about a finding: since when we know each fix, and which exception was given for it, app by app. */
+export type Known = (key: string) => { fixes: Record<string, string>; exceptions: Record<string, string> } | undefined;
 
 const DAY = 86_400_000;
 export const dayOf = (now: Date): string => now.toISOString().slice(0, 10);
 export const plusDays = (day: string, days: number): string => dayOf(new Date(Date.parse(day) + days * DAY));
+
+/** The package of somebody else in which this file lies, when it is one. */
+const packageOf = (at: string): string | undefined => at.match(/^(.*\/node_modules\/(?:@[^/]+\/)?[^/]+)\//)?.[1];
+/** One key is one finding, wherever it stands and whatever else changes in its file. When nobody could make a checksum of it, its package or its file stands for it. */
+export const keyName = (where: string, { kind, at, print }: Key): string => `key ${where} ${kind} ${print ?? packageOf(at) ?? at.replace(/:\d+$/, "")}`;
 
 export function judge(answer: Answer, lists: Lists, known: Known, now: Date): Verdict {
   const today = dayOf(now), used = new Set<string>(), seen: Seen[] = [];
@@ -34,13 +39,14 @@ export function judge(answer: Answer, lists: Lists, known: Known, now: Date): Ve
     else if (card.ends < today.slice(0, 7)) add({ key: `base ${name}`, kind: "base", what: "ended", since: card.ends, exception, holds: !exception });
   }
   if (answer.moved) add({ key: `moved ${answer.name} ${answer.image.slice(7, 19)}`, kind: "moved", what: answer.moved, holds: false });
-  for (const { kind, at } of answer.keys) add({ key: `key ${answer.name} ${kind} ${at}`, kind: "key", at, what: kind });
+  // Packages of others often bring keys for their own tests along. Everybody can read those, so they stop no release. Security hears of each one all the same.
+  for (const one of answer.keys) add({ key: keyName(answer.name, one), kind: "key", at: one.at, what: one.kind, holds: !packageOf(one.at) });
   for (const flaw of answer.flaws) {
     const key = `${flaw.id} ${flaw.package}`, before = known(key);
     if (flaw.attacked) { add({ key, kind: "flaw", flaw, since: flaw.since }); continue; } // no days, and no exception
     if (!flaw.fix) { add({ key, kind: "flaw", flaw, holds: false }); continue; }           // nobody can mend it yet, so there is no limit
-    // The day a fix was known only ever moves back: a later look can't give more time.
-    const since = [flaw.since ?? today, before?.since ?? today].sort()[0]!, lastDay = plusDays(since, lists.days.serious);
+    // The day on which this very fix was known only ever moves back: a later look can't give more time. Another maker's fix for the same flaw has a day of its own.
+    const since = [flaw.since ?? today, before?.fixes[flaw.fix] ?? today].sort()[0]!, lastDay = plusDays(since, lists.days.serious);
     const record = before?.exceptions[answer.name], exception = today > lastDay && record ? open("SEC-04", one => one.record === record) : null;
     add({ key, kind: "flaw", flaw, since, lastDay, exception, holds: today > lastDay && !exception });
   }

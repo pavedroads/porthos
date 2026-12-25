@@ -1,4 +1,5 @@
 // Makes the short answer out of the two long reports. Whatever a report says that does not fit our form is cut to it, because an image can carry any name.
+import { createHash } from "node:crypto";
 import type { Flaw, Key, Why } from "../shared/answer.ts";
 
 export const MOST_FLAWS = 400, MOST_KEYS = 100, OLDEST_LIST = 48 * 3_600_000;
@@ -12,7 +13,7 @@ type Found = {
   artifact: { name: string; version: string; locations?: { layerID?: string }[] | null; upstreams?: { name?: string }[] | null };
 };
 export type FlawReport = { matches: Found[]; descriptor?: { db?: { status?: { built?: string } } } };
-export type KeyReport = { Results?: { Target?: string; Packages?: unknown[]; Secrets?: { RuleID?: string; StartLine?: number }[] }[] };
+export type KeyReport = { Results?: { Target?: string; Packages?: unknown[]; Secrets?: { RuleID?: string; StartLine?: number; Offset?: number; Layer?: { DiffID?: string } }[] }[] };
 
 export const cut = (text: string, most: number): string => text.replace(/[^A-Za-z0-9@._+/:~-]/g, "_").slice(0, most) || "unknown";
 const day = (text: string | undefined): string | null => text && /^20\d\d-\d\d-\d\d/.test(text) ? text.slice(0, 10) : null;
@@ -54,11 +55,22 @@ export function flawsIn(report: FlawReport, base: Set<string>, attacked: Set<str
   return { flaws: matter.slice(0, MOST_FLAWS), more: all.size - Math.min(matter.length, MOST_FLAWS) };
 }
 
-/** Kind and place of each key. The key itself is never taken over. */
-export function keysIn(report: KeyReport): Key[] {
-  const found = (report.Results ?? []).flatMap(one => (one.Secrets ?? []).map(key =>
-    ({ kind: (key.RuleID ?? "key").toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 60) || "key", at: `${cut(one.Target ?? "", 280)}:${Number(key.StartLine) || 0}` })));
-  return [...new Map(found.map(key => [`${key.kind} ${key.at}`, key])).values()].slice(0, MOST_KEYS);
+/** Kind and place of each key, and where exactly its letters begin. The key itself is never taken over. */
+export type FoundKey = Pick<Key, "kind" | "at"> & { path: string; layer: string | undefined; offset: number };
+export function keysIn(report: KeyReport, most = MOST_KEYS): FoundKey[] {
+  const found = (report.Results ?? []).flatMap(one => (one.Secrets ?? []).map(key => ({
+    kind: (key.RuleID ?? "key").toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 60) || "key", at: `${cut(one.Target ?? "", 280)}:${Number(key.StartLine) || 0}`,
+    path: one.Target ?? "", layer: key.Layer?.DiffID, offset: Number(key.Offset) || 0,
+  })));
+  return [...new Map(found.map(key => [`${key.kind} ${key.at}`, key])).values()].slice(0, most);
+}
+
+/** The first 8 letters of a checksum of the key that begins here. Too few to find the key with them, and enough to tell two keys of ours apart. Nothing when we can't see the key. */
+export function printOf(kind: string, letters: Buffer | undefined): string | null {
+  const text = letters?.toString("latin1") ?? "", end = text.indexOf("-----END");
+  // The first line of a private key is the same in many of them, so there the whole key counts, however its lines are written.
+  const key = kind.includes("private-key") && end > 0 ? text.slice(0, end).replace(/\\[nr]|\s/g, "") : text.match(/^[^\s"'`,;<>(){}\\]+/)?.[0] ?? "";
+  return key.length < 8 ? null : createHash("sha256").update(key).digest("hex").slice(0, 8);
 }
 
 /** How many packages can be read. None at all means that the scanners don't understand this image, and that is not the same as "clean". */

@@ -20,7 +20,7 @@ export const READY = "https://pavedroads.dev/evidence/ready/v1";
 /** Our own programs that run in the clusters: the name of the image, then the repository that builds it. */
 export const PROGRAMS: Record<string, string> = {
   pave: "pave", portal: "pave",
-  people: "clusters", letterbox: "clusters", outward: "clusters", look: "clusters", "by-hand": "clusters",
+  people: "clusters", letterbox: "clusters", outward: "clusters", look: "clusters", "by-hand": "clusters", "staff-door": "clusters",
   "pave-approval": "guardrails",
 };
 /** Repositories that build no image of this name, so nothing with such a name can be ours. */
@@ -33,12 +33,12 @@ export const isName = (text: unknown): text is string => typeof text === "string
 export type Kind = "app" | "program" | "copy" | "test";
 export type Signer = { kind: Kind; repository: string; file: string; types: string[] };
 
-/** Who has to have signed an image with this name. Nothing for a name that can't be ours. */
-export function signerOf(name: string): Signer | undefined {
+/** Who has to have signed an image with this name. Nothing for a name that can't be ours. `repository`: the one whose tool.yaml names this program. */
+export function signerOf(name: string, repository?: string): Signer | undefined {
   if (!isName(name)) return undefined;
   if (name.startsWith("images/")) return { kind: "copy", repository: "images", file: "copy.yml", types: [COPY] };
   if (name === "porthos-test") return { kind: "test", repository: "porthos", file: "test-images.yml", types: [BUILD_RECORD] };
-  const program = Object.hasOwn(PROGRAMS, name) ? PROGRAMS[name] : undefined;
+  const program = Object.hasOwn(PROGRAMS, name) ? PROGRAMS[name] : repository;
   if (program) return { kind: "program", repository: program, file: "tool.yml", types: [BUILD_RECORD, PARTS_LIST] };
   if (NO_IMAGE.includes(name) || name.startsWith("team-")) return undefined;
   return { kind: "app", repository: name, file: "app.yml", types: [BUILD_RECORD, PARTS_LIST] };

@@ -1,24 +1,28 @@
 // porthos-results, the one private repository: a finding is an issue there, and one more issue says what Porthos said last about each image.
+import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { RESULTS, US } from "../shared/names.ts";
 import { type Finding, type Issue, bodyOf, isOver, labelsOf, readFinding, titleOf } from "./findings.ts";
 import type { Call } from "./github.ts";
 
-/** What Porthos said last about one image. `ready` is the number of the signature at GitHub, so that it can be taken back. */
-export type Said = { image: string; answer: "ready" | "holds" | "not-looked"; why: string | null; looked: string; until: string | null; ready: number | null };
+/** What Porthos said last about one image. `ready` is the number of the signature at GitHub, so that it can be taken back. A repository has a line too, code/<name>: "looked" or "not-looked", without an image. */
+export type Said = { image: string; answer: "ready" | "holds" | "not-looked" | "looked"; why: string | null; looked: string; until: string | null; ready: number | null };
 export type Book = { findings: Map<string, { issue?: Issue; finding: Finding }>; said: Record<string, Said>; saidIn: Issue | undefined };
 
 const START = "<!-- for programs -->\n```json\n", END = "\n```\n", BUSY = "busy", LONGEST = 10 * 60_000;
-const WORDS = { ready: "ready", holds: "**not ready**: see the findings", "not-looked": "not looked" };
+const WORDS = { ready: "ready", holds: "**not ready**: see the findings", "not-looked": "**not looked**", looked: "looked" };
+const ROOM = 65_000; // GitHub takes 65,536 letters in one issue
 
 export class Results {
   readonly call: Call;
   readonly at: string;
   readonly by: string;
   readonly wait: number;
+  /** Whose pen it is: the number of this run. */
+  readonly run: string;
   /** Since when we have the pen, or when we said last that we still need it. */
   held = 0;
-  constructor(call: Call, at = RESULTS, by = US, wait = 3_000) { this.call = call; this.at = `/repos/${at}`; this.by = by; this.wait = wait; }
+  constructor(call: Call, at = RESULTS, by = US, wait = 3_000, run = process.env["GITHUB_RUN_ID"] ?? randomUUID()) { this.call = call; this.at = `/repos/${at}`; this.by = by; this.wait = wait; this.run = run; }
 
   async ask(method: string, path: string, body?: object, fine: number[] = [200, 201, 204]): Promise<{ status: number; json: any }> {
     const answer = await this.call(method, `${this.at}${path}`, body);
@@ -26,19 +30,34 @@ export class Results {
     return answer;
   }
 
+  /** The words on the pen: since when, and whose it is. */
+  words = (): string => `${new Date().toISOString()} ${this.run}`;
+  /** Who has the pen, and since when. */
+  async pen(): Promise<{ run: string; since: number } | undefined> {
+    const there = await this.ask("GET", `/labels/${BUSY}`, undefined, [200, 404]), [since = "", run = ""] = String(there.json?.description ?? "").split(" ");
+    return there.status === 200 ? { run, since: Date.parse(since) || 0 } : undefined;
+  }
+
   /** Only one run writes at a time. GitHub makes a label with one name only once, so whoever made it has the pen. */
   async alone<T>(work: () => Promise<T>): Promise<T> {
-    for (let end = Date.now() + 2 * LONGEST; ;) {
-      const mine = await this.ask("POST", "/labels", { name: BUSY, color: "ededed", description: new Date().toISOString() }, [201, 422]);
-      if (mine.status === 201) break;
-      const there = await this.ask("GET", `/labels/${BUSY}`, undefined, [200, 404]);
-      // A run that died can't give the pen back.
-      if (there.status === 200 && Date.now() - Date.parse(there.json.description ?? "") > LONGEST) await this.ask("DELETE", `/labels/${BUSY}`, undefined, [204, 404]);
+    for (let end = Date.now() + 2 * LONGEST, taken = false; ;) {
+      const mine = await this.ask("POST", "/labels", { name: BUSY, color: "ededed", description: this.words() }, [201, 422]);
+      if (mine.status === 201) {
+        if (!taken) break;
+        // The one before us died, and a third run may have seen that too and taken away the pen that we have just made. So we look once more.
+        await sleep(this.wait);
+        if ((await this.pen())?.run === this.run) break;
+      }
+      const there = await this.pen();
+      if (there && there.run !== this.run && Date.now() - there.since > LONGEST) { // a run that died can't give the pen back
+        await this.ask("DELETE", `/labels/${BUSY}`, undefined, [204, 404]);
+        taken = true;
+      }
       if (Date.now() > end) throw new Error("another run holds our results for too long");
       await sleep(this.wait);
     }
     this.held = Date.now();
-    try { return await work(); } finally { await this.ask("DELETE", `/labels/${BUSY}`, undefined, [204, 404]); }
+    try { return await work(); } finally { if ((await this.pen())?.run === this.run) await this.ask("DELETE", `/labels/${BUSY}`, undefined, [204, 404]); }
   }
 
   /** All that Porthos wrote, and nothing that anybody else wrote: also not a person who signed in through our App. */
@@ -73,11 +92,12 @@ export class Results {
     return book;
   }
 
-  /** Many findings take minutes. So we say now and then that we still write, and nobody takes the pen from us. */
-  async keep(): Promise<void> {
-    if (Date.now() - this.held < 60_000) return;
+  /** Many findings take minutes. So we say now and then that we still write, and nobody takes the pen from us. When somebody has taken it all the same, because GitHub let us wait for too long, we stop: two must never write at once. */
+  async keep(every = 60_000): Promise<void> {
+    if (Date.now() - this.held < every) return;
+    if ((await this.pen())?.run !== this.run) throw new Error("another run writes now");
+    await this.ask("PATCH", `/labels/${BUSY}`, { description: this.words() });
     this.held = Date.now();
-    await this.ask("PATCH", `/labels/${BUSY}`, { description: new Date().toISOString() });
   }
 
   /** Writes a finding: a new issue, or the one that is there. Whatever somebody changed by hand is right again afterwards. */
@@ -92,11 +112,19 @@ export class Results {
     await this.ask("PATCH", `/issues/${issue.number}`, { title, body, labels, ...(issue.open === open ? {} : open ? { state: "open", state_reason: "reopened" } : { state: "closed", state_reason: "completed" }) });
   }
 
-  async say(said: Record<string, Said>, issue?: Issue): Promise<void> {
+  async say(book: Book): Promise<void> {
+    await this.keep();
+    const { said, saidIn: issue } = book, end = `\n\n${START}${JSON.stringify(said)}${END}`;
     const rows = Object.entries(said).sort(([a], [b]) => a < b ? -1 : 1).map(([place, one]) => `| \`${place}\` | ${WORDS[one.answer]}${one.why ? ` (${one.why})` : ""} | ${one.looked.slice(0, 16).replace("T", " ")} | ${one.until?.slice(0, 16).replace("T", " ") ?? " "} |`);
-    const body = `What Porthos said last about each image. Times are UTC.\n\n| Image | Answer | Looked at | Signed until |\n|---|---|---|---|\n${rows.join("\n")}\n\n${START}${JSON.stringify(said)}${END}`;
-    if (!issue) await this.ask("POST", "/issues", { title: SAID, body, labels: ["answers"] });
-    else if (issue.body !== body || !issue.open) await this.ask("PATCH", `/issues/${issue.number}`, { title: SAID, body, labels: ["answers"], state: "open" });
+    const table = `What Porthos said last about each image and each repository. Times are UTC.\n\n| Image or repository | Answer | Looked at | Signed until |\n|---|---|---|---|\n${rows.join("\n")}`;
+    const body = `${table.length + end.length > ROOM ? `What Porthos said last. There are ${rows.length} lines, too many for a table here.` : table}${end}`;
+    if (!issue) {
+      const { json } = await this.ask("POST", "/issues", { title: SAID, body, labels: ["answers"] });
+      book.saidIn = { number: json.number, open: true, title: SAID, body, labels: ["answers"] };
+    } else if (issue.body !== body || !issue.open) {
+      await this.ask("PATCH", `/issues/${issue.number}`, { title: SAID, body, labels: ["answers"], state: "open" });
+      Object.assign(issue, { body, open: true });
+    }
   }
 }
 

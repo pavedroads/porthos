@@ -15,7 +15,11 @@ It is for Security, who own it, and for every team that puts something live: wit
 
 Pave starts [`look.yml`](.github/workflows/look.yml) with `{app, image}`. Everybody can read the run, so it looks the same whatever comes out: same steps, same lines, same length of time. The short answer is locked with a key that `say` makes for this one run. The run does not say about which image Pave asked.
 
-Every day Pave starts it with nothing, and then Porthos looks at everything that runs, at every image that we may build on, and for keys in all our repositories with their whole history. That round signs nothing. It takes a "ready" back when something stands against it now, and it closes the findings that nothing has any more. If Pave is down, GitHub's clock starts it.
+Every day at 05:00 Pave starts it with nothing, and then Porthos looks at everything of ours that runs, at every image that we may build on, and for keys in all our repositories with their whole history. That round signs nothing. It takes a "ready" back when something stands against it now, or when its image has left everything that runs, and it closes the findings that nothing has any more. At 06:37 GitHub's own clock starts a round too. It stops at once when one of today has ended well, so it only works on a day on which Pave is down.
+
+Some fifty images in our clusters were made by others, such as Keycloak and Cilium. Porthos does not look at them yet. The log of each daily round names them.
+
+When something can't be reached, or a job breaks off, Porthos says "not looked", for an image and for a repository. Security gets a finding when nobody could look into a repository.
 
 What a stranger can still see: a "ready" is a public signature that names its run, and what stands in staging is public too. So whoever takes the digest from there sees whether it has a "ready". If it has none, although a run that began right after it has ended well, they can guess that Porthos said no. The run itself does not tell them, and they never see what Porthos found.
 
@@ -23,7 +27,7 @@ What a stranger can still see: a "ready" is a public signature that names its ru
 
 - a serious flaw that has had a fix for more than 14 days (the number stands on the card of SEC-04 in [`guardrails`](https://github.com/pavedroads/guardrails))
 - a flaw that attackers already use, from the first day
-- a key or a password inside
+- a key or a password inside, wherever it lies. The one exception is a package of somebody else in `node_modules`: many bring keys for their own tests, which everybody can read. Security hears of those, and they stop nothing
 - a base that has ended or left the list
 - an image or a base that Security blocked, and a build by a version that Security has not added
 - no proof of where the image comes from. Then Porthos does not even open it
@@ -34,7 +38,7 @@ You need Node 26 and Docker.
 
 ```bash
 npm ci
-npm test                  # every scenario of the spec that a computer can play
+npm test                  # the parts that a computer can play alone. The tasks below say which scenarios have no test yet
 npm run types
 ```
 
@@ -58,11 +62,11 @@ gh attestation verify oci://ghcr.io/pavedroads/refunds@sha256:... --repo pavedro
 
 Then compare `until` with the clock yourself. Ask with a sign-in: a "ready" that was taken back is gone at once for whoever signs in, and up to a minute later for everybody else.
 
-**A no** is an open issue in `porthos-results`, written by `pavedroads-porthos[bot]`, with the label `holds` and the full digest of the image in its text. An image that has a flaw and may go live all the same is named there without its full digest.
+**A no** is an open issue in `porthos-results`, written by `pavedroads-porthos[bot]`, with the label `holds` and the full digest of the image in its text. An image that has a flaw and may go live all the same is named there without its full digest. Each image has its own fix and its own last day there (`images`), because Debian and Alpine mend the same flaw on different days. `fix` and `lastDay` at the top are those of the image whose day comes first.
 
 **An exception** for SEC-04 counts for one finding. Pave names it once, in the ask: `{app, image, exception: {record: "E-12", finding: 41}}`, with the number of the issue. Porthos looks whether Security's file is there, writes the exception onto this finding, and never moves it to another.
 
-**Both answers**, and "not looked", stand in the issue "What Porthos said last" (label `answers`). Its last lines are JSON: `{"refunds@9f2c61d4e07b": {"image", "answer": "ready" | "holds" | "not-looked", "why", "looked", "until", "ready"}}`.
+**Both answers**, and "not looked", stand in the issue "What Porthos said last" (label `answers`). Its last lines are JSON: `{"refunds@9f2c61d4e07b": {"image", "answer": "ready" | "holds" | "not-looked", "why", "looked", "until", "ready"}}`. Each of our repositories has a line too, `code/refunds`: "looked" or "not-looked".
 
 ## Where the rest is written
 

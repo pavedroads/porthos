@@ -1,14 +1,14 @@
-# Porthos looks at one image when Pave asks, and every day at everything that runs.
+# Porthos looks at one image when Pave asks, and every day at everything of ours that runs.
 # Two kinds of jobs. `look` opens what strangers may have made, one machine for each image, and may do nothing else. `say` may write and sign, and gets only short answers.
 # Everybody can read this run: its lines, its files, how long each part took. So it looks the same whatever comes out, and it does not say about which image Pave asked.
 # GitHub trusts exactly this file on main with the App porthos, and only for these two starts. So there is no start by hand here: that is a repository_dispatch too.
 name: look
-run-name: look
+run-name: "look${{ github.event.client_payload.app == null && ', everything' || '' }}" # so that GitHub's clock finds the round that Pave started
 on:
   repository_dispatch:
     types: [look]
   schedule:
-    - cron: '37 6 * * *' # Pave starts the daily look at 05:00. This is the second way in, for a day on which Pave is down
+    - cron: '37 6 * * *' # Pave starts the daily look at 05:00. This is the second way in, for a day on which Pave is down. When Pave's round has ended well by now, this one stops at once
 
 permissions: {}
 
@@ -25,7 +25,9 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      actions: read # to see whether today's round was there already
     outputs:
+      needed: ${{ steps.plan.outputs.needed }}
       everything: ${{ steps.plan.outputs.everything }}
       at: ${{ steps.plan.outputs.at }}
       numbers: ${{ steps.plan.outputs.numbers }}
@@ -46,6 +48,7 @@ jobs:
         with: {node-version: 26.15.1, package-manager-cache: false}
       - name: Make the list
         id: plan
+        env: {GH_TOKEN: '${{ github.token }}'}
         run: node look/plan.ts
 
   look:
@@ -104,6 +107,7 @@ jobs:
 
   say:
     needs: plan # and not `look`: it starts beside it, so that its lock is there before the first answer
+    if: needs.plan.outputs.needed == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 90
     permissions:
