@@ -1,5 +1,5 @@
 // What the tests here share: lists as Security would write them, answers as the first job would give them, and a signer that only counts.
-import { type Answer, type CodeAnswer, type Flaw, nothing } from "../../shared/answer.ts";
+import { type Answer, type CodeAnswer, type Flaw, type Key, nothing } from "../../shared/answer.ts";
 import type { Lists } from "../../shared/lists.ts";
 import { type Said, Results } from "../results.ts";
 import { sayAll } from "../say.ts";
@@ -15,20 +15,29 @@ export const flaw = (change: Partial<Flaw> = {}): Flaw => ({ id: "CVE-2026-1234"
 export const answer = (name: string, image: string, change: Partial<Answer> = {}): Answer =>
   ({ ...nothing({ name, image }, "looked", null), looked: "2026-12-25T06:00:00.000Z", build: "v1.0.0", base: { name: "node-26", digest: BASE }, ...change });
 
+export const key = (kind: string, at: string, print: string | null = null): Key => ({ kind, at, print });
+/** An answer about our code: one line for each repository, and with "outside" one for the pull requests from there. */
+export const code = (...repositories: (Partial<CodeAnswer["repositories"][number]> & { name: string })[]): CodeAnswer =>
+  ({ looked: "2026-12-25T06:00:00.000Z", repositories: repositories.map(one => ({ part: "ours", looked: true, keys: [], more: 0, ...one })) });
+
 /** One world for one test: porthos-results, and the signatures at GitHub. */
 export class World {
   github = new StandIn();
   signatures = new Map<number, { digest: string; predicate: any }>();
   taken: number[] = [];
   next = 1;
+  /** The signing service is down, or GitHub takes no signature back. */
+  down = false;
+  stuck = false;
   lists = lists();
 
-  async say(answers: Answer[], day = "2026-12-25", more: { whole?: boolean; code?: CodeAnswer; exception?: { record: string; finding: number } } = {}): Promise<Said[]> {
+  async say(answers: Answer[], day = "2026-12-25", more: { whole?: boolean; code?: CodeAnswer | "missing"; exception?: { record: string; finding: number } } = {}): Promise<Said[]> {
     return sayAll(answers.map(one => ({ ...one, looked: `${day}T06:00:00.000Z` })), {
-      lists: this.lists, now: new Date(`${day}T06:05:00Z`), ...more, whole: more.whole ? { at: `${day}T05:00:00.000Z` } : undefined, results: new Results(this.github.call, undefined, undefined, 1),
+      lists: this.lists, now: new Date(`${day}T06:05:00Z`), ...more, code: more.code === "missing" ? undefined : { ...more.code ?? code(), looked: `${day}T06:00:00.000Z` }, whole: more.whole ? { at: `${day}T05:00:00.000Z` } : undefined, results: new Results(this.github.call, undefined, undefined, 1),
       signer: {
-        sign: async statement => { this.signatures.set(this.next, statement); return this.next++; },
-        takeBack: async number => { this.signatures.delete(number); this.taken.push(number); },
+        sign: async statement => { if (this.down) throw new Error("the signing service answers 503"); this.signatures.set(this.next, statement); return this.next++; },
+        takeBack: async number => { if (this.stuck) throw new Error("GitHub does not take it back"); this.signatures.delete(number); this.taken.push(number); },
+        there: async digest => [...this.signatures].filter(([, one]) => one.digest === digest).map(([number]) => number),
       },
     });
   }

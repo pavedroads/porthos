@@ -32,6 +32,7 @@ export class StandIn {
     const [, rest = ""] = path.split("/repos/pavedroads/porthos-results"), [, label] = rest.match(/^\/labels\/(.+)$/) ?? [], [, number] = rest.match(/^\/issues\/(\d+)$/) ?? [];
     if (method === "POST" && rest === "/labels") return this.labels.has(body.name) ? { status: 422, json: {} } : (this.labels.set(body.name, body.description), { status: 201, json: {} });
     if (label && method === "GET") return this.labels.has(label) ? { status: 200, json: { description: this.labels.get(label) } } : { status: 404, json: {} };
+    if (label && method === "PATCH") return { status: this.labels.has(label) ? (this.labels.set(label, body.description), 200) : 404, json: {} };
     if (label && method === "DELETE") return { status: this.labels.delete(label) ? 204 : 404, json: undefined };
     if (method === "GET" && rest.startsWith("/issues?")) {
       const page = Number(new URLSearchParams(rest.split("?")[1]).get("page"));

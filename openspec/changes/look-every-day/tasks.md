@@ -21,9 +21,9 @@
 - [ ] 2.5 Look for mistakes in our own code. Put a known kind into a test repository, such as a question to a database that is put together from what a caller typed. See that it is found and holds no release up. Then look at all our repositories, and write down how many findings were wrong.
   - Not begun.
 - [ ] 2.6 Look at everything that runs, when `pave/clock` starts it. Compare its list with `deployments` and with the package of the clusters: not one image is missing. Move a name in a test registry, and see that Security is told.
-  - Seen: Pave's clock started it, and 16 images and 19 repositories were looked at. A moved name is found in a test. Open: the comparison with the package of the clusters, because we read their repository.
+  - Seen: Pave's clock started it. A moved name is found in a test. Compared with the package of the clusters on 25 December: everything of ours is on the list, 29 images. Open: 55 images that others made. The log names them, and nobody looks at them yet.
 - [ ] 2.7 Put the test image first. Then take the list away, use one that is three days old, and break a run off. See "not looked" each time, and that no finding closes.
-  - Seen: a missing list and one of three days, "not looked" both times. A run was broken off at GitHub too, and no finding closed. Open: after that nothing says "not looked". The older answer stays, with its older time.
+  - Seen: a missing list and one of three days, "not looked" both times. A run was broken off at GitHub too, and no finding closed. In tests: a repository that can't be looked at, and a GitHub that can't be reached. Open: after a run that was broken off as a whole nothing says "not looked". The older answer stays, with its older time.
 - [x] 2.8 Read a whole run as a stranger: its lines, its files, its names, how long each part took. See that nothing says which app has a flaw.
   - Each of 32 looks took 180 seconds, and nothing but random numbers and checksums differs.
 - [ ] 2.9 Let another repository use the first job alone, as `images/copies` needs it. See in a test repository that it finds the flaw in a base there, with no right to write or sign.

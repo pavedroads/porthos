@@ -1,0 +1,5 @@
+# Trivy passes over places where a key is often only an example: tests, examples, vendor, /usr/share, *.md and others. In an image that goes live, a key is a key wherever it lies.
+# So all its lists of such places are switched off. The names are those of its own rules: https://trivy.dev/docs/latest/guide/scanner/secret/
+disable-allow-rules: [tests, examples, vendor, usr-dirs, locale-dir, markdown, node.js, golang, python, rubygems, wordpress, anaconda-log]
+allow-rules:
+  - {id: example-of-aws, description: "The keys in the documentation of AWS. They all end with this word, and no real one does", regex: "EXAMPLE$"}

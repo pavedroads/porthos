@@ -2,6 +2,7 @@
 // Whoever takes over what runs in here can write a wrong answer about this one image, and nothing else.
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /** Both scanners by digest. Grype knows flaws, when a fix came, and what attackers use. Trivy knows what keys look like.
  *  Before you move one, check who signed it. Trivy signs its image. Grype signs only the list of checksums of its release, so compare the program in the image with the one there. */
@@ -39,8 +40,37 @@ export const emptyLists = (lists: string): Promise<string> => run("docker", insi
 
 export const flawsOf = (image: string, lists: string): Promise<string> => run("docker", inside(GRYPE, { [image]: "/image:ro", [lists]: "/lists:ro" }, ["oci-dir:/image", "--output", "json", "--quiet"]), 15);
 
-export const keysInFiles = (folder: string): Promise<string> =>
-  run("docker", inside(TRIVY, { [folder]: "/code:ro" }, ["filesystem", "--scanners", "secret", "--offline-scan", "--skip-version-check", "--no-progress", "--quiet", "--format", "json", "/code"]), 15);
+const EVERYWHERE = { [fileURLToPath(new URL("keys.yaml", import.meta.url))]: "/keys.yaml:ro" };
+const FOR_KEYS = ["--scanners", "secret", "--secret-config", "/keys.yaml", "--offline-scan", "--skip-version-check", "--no-progress", "--quiet", "--format", "json"];
+
+export const keysInFiles = (folder: string): Promise<string> => run("docker", inside(TRIVY, { [folder]: "/code:ro", ...EVERYWHERE }, ["filesystem", ...FOR_KEYS, "/code"]), 15);
 
 export const keysOf = (image: string): Promise<string> =>
-  run("docker", inside(TRIVY, { [image]: "/image:ro" }, ["image", "--input", "/image", "--scanners", "secret", "--image-config-scanners", "secret", "--offline-scan", "--skip-version-check", "--no-progress", "--quiet", "--format", "json"]), 15);
+  run("docker", inside(TRIVY, { [image]: "/image:ro", ...EVERYWHERE }, ["image", "--input", "/image", "--image-config-scanners", "secret", ...FOR_KEYS]), 15);
+
+// Trivy never opens these, whatever its settings say. So they are unpacked inside the container, get another name, and are read as plain files.
+const CLOSED = "(^|/)(node_modules|[.]git)/|(^|/)(go[.](mod|sum)|package-lock[.]json|yarn[.]lock|pnpm-lock[.]yaml|Pipfile[.]lock|Gemfile[.]lock)$";
+const UNPACK = `
+mkdir /tmp/all && cd /tmp/all || exit 1
+for layer in "$@"; do
+  tar -tf "/image/blobs/sha256/$layer" > /tmp/names || exit 1
+  grep -E '${CLOSED}' /tmp/names | grep -v '/$' > /tmp/some || continue
+  tar -xf "/image/blobs/sha256/$layer" -T /tmp/some || exit 1
+done
+find . -depth -type d -name node_modules -exec sh -c 'mv "$1" "\${1%node_modules}node-modules"' _ {} ';'
+find . -depth -type d -name .git -exec sh -c 'mv "$1" "\${1%.git}dot-git"' _ {} ';'
+find . -type f '(' -name '*.lock' -o -name '*-lock.*' -o -name 'go.*' ')' -exec mv {} {}.txt ';'
+exec trivy filesystem ${FOR_KEYS.join(" ")} /tmp/all
+`;
+/** `layers`: the files of the image that hold its layers. */
+export const keysBehind = (image: string, layers: string[]): Promise<string> =>
+  run("docker", inside(TRIVY, { [image]: "/image:ro", ...EVERYWHERE }, ["-c", UNPACK, "sh", ...layers], ["--network", "none", "--entrypoint", "sh"]), 15);
+
+const LETTERS = 8 * 1024;
+const PICK = `while [ $# -gt 0 ]; do tar -xOf "/image/blobs/sha256/$1" -- "$2" "./$2" 2>/dev/null | tail -c "+$3" | head -c ${LETTERS} | base64 | tr -d '\n'; echo; shift 3; done`;
+/** What stands at some places in the files of an image. It only goes into a checksum, and nowhere else. */
+export async function lettersAt(image: string, places: { layer: string; path: string; offset: number }[]): Promise<Buffer[]> {
+  if (places.length === 0) return [];
+  const args = places.flatMap(({ layer, path, offset }) => [layer, path, String(offset + 1)]);
+  return (await run("docker", inside(TRIVY, { [image]: "/image:ro" }, ["-c", PICK, "sh", ...args], ["--network", "none", "--entrypoint", "sh"]), 5)).split("\n").map(line => Buffer.from(line, "base64"));
+}

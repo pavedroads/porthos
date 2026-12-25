@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CHANGED, readFinding } from "../findings.ts";
-import { SAID, readSaid } from "../results.ts";
-import { World, answer, digest, flaw } from "./play.ts";
+import { Results, SAID, readSaid } from "../results.ts";
+import { World, answer, code, digest, flaw, key } from "./play.ts";
 
 const apps = ["refunds", "payments", "ledger", "payouts", "merchant-app"], images = ["a", "b", "c", "d", "e"].map(digest);
 const five = (change = {}) => apps.map((app, n) => answer(app, images[n]!, { flaws: [flaw(change)] }));
@@ -59,9 +59,9 @@ test("what somebody closed or changed by hand is right again after the next look
 });
 
 test("A key in an old commit", async () => {
-  const world = new World(), commit = "1".repeat(40), code = { looked: "2026-12-25T06:00:00.000Z", repositories: [{ name: "payments", looked: true, keys: [{ kind: "stripe-secret-token", at: "config/bank.env:3", commit }] }] };
-  await world.say([answer("payments", images[1]!)], "2026-12-24", { whole: true, code });
-  await world.say([answer("payments", images[1]!)], "2026-12-25", { whole: true, code });
+  const world = new World(), commit = "1".repeat(40), found = { code: code({ name: "payments", keys: [{ ...key("stripe-secret-token", "config/bank.env:3", "aaaaaaaa"), commit }] }) };
+  await world.say([answer("payments", images[1]!)], "2026-12-24", { whole: true, ...found });
+  await world.say([answer("payments", images[1]!)], "2026-12-25", { whole: true, ...found });
   const [finding, ...more] = world.findings();
   assert.equal(more.length, 0);
   assert.equal(finding!.title, "A key in the repository payments: stripe-secret-token");
@@ -69,8 +69,8 @@ test("A key in an old commit", async () => {
   assert.equal(readFinding(finding!.body)!.first, "2026-12-24", "found again, it is still the same finding");
   assert.ok(!finding!.labels.some(label => label.name === "holds"), "the image is clean, so its release goes on");
   finding!.labels.push({ name: CHANGED });
-  await world.say([answer("payments", images[1]!)], "2026-12-26", { whole: true, code });
-  await world.say([answer("payments", images[1]!)], "2026-12-27", { whole: true, code });
+  await world.say([answer("payments", images[1]!)], "2026-12-26", { whole: true, ...found });
+  await world.say([answer("payments", images[1]!)], "2026-12-27", { whole: true, ...found });
   assert.equal(world.findings().length, 0, "it stands in the history for good, and the old key opens nothing any more");
 });
 
@@ -117,8 +117,8 @@ test("two runs at once write one finding, although GitHub's list is late", async
 });
 
 test("The key of the card processor", async () => {
-  const world = new World(), key = { kind: "stripe-secret-token", at: "/app/config.json:3" };
-  await world.say([answer("payments", images[1]!, { keys: [key] })], "2026-12-24");
+  const world = new World();
+  await world.say([answer("payments", images[1]!, { keys: [key("stripe-secret-token", "/app/config.json:3", "aaaaaaaa")] })], "2026-12-24");
   await world.say([answer("payments", images[1]!)], "2026-12-25");
   const [finding] = world.findings();
   assert.ok(finding, "it stays open although the key is gone from the image");
@@ -144,4 +144,91 @@ test("two lists of answers become one again, and nothing in them is lost", async
   await world.say([answer("payments", images[1]!)]);
   assert.deepEqual([first!.state, second.state], ["open", "closed"]);
   assert.deepEqual(Object.keys(readSaid(first!.body)).sort(), ["ledger@aaaaaaaaaaaa", "payments@bbbbbbbbbbbb", "refunds@aaaaaaaaaaaa"]);
+});
+
+test("a second key in the same file is a second finding, and the label counts only for the first", async () => {
+  const world = new World(), first = { ...key("github-pat", "settings.env:1", "aaaaaaaa"), commit: "1".repeat(40) }, second = { ...key("github-pat", "settings.env:1", "bbbbbbbb"), commit: "2".repeat(40) };
+  const look = (day: string, ...keys: (typeof first)[]) => world.say([answer("payments", images[1]!)], day, { whole: true, code: code({ name: "payments", keys }) });
+  await look("2026-12-20", first);
+  world.findings()[0]!.labels.push({ name: CHANGED });
+  await look("2026-12-21", first);
+  assert.equal(world.findings().length, 0);
+  await look("2026-12-25", second, first);
+  assert.deepEqual(world.findings().map(one => readFinding(one.body)!.at), [`settings.env:1 in commit ${"2".repeat(40)}`]);
+});
+
+test("one key is one finding, although each build moves it", async () => {
+  const world = new World();
+  for (const [n, line] of [3, 4, 7].entries()) await world.say([answer("payments", digest(String(n + 1)), { keys: [key("stripe-secret-token", `/app/dist/server.js:${line}`, "aaaaaaaa")] })], `2026-12-2${n + 1}`, { whole: true });
+  assert.deepEqual(world.findings().map(one => readFinding(one.body)!.at), ["/app/dist/server.js:7"]);
+});
+
+test("a finding from before keys had a checksum stays the same one, with its label", async () => {
+  const world = new World(), old = key("github-pat", "/app/settings.env:2");
+  await world.say([answer("payments", images[1]!, { keys: [old] })], "2026-12-24");
+  const [finding] = world.findings(), was = readFinding(finding!.body)!;
+  finding!.body = finding!.body.replaceAll(was.key, `${was.key}:2`); // as it was written until 25 December
+  await world.say([answer("payments", images[1]!, { keys: [{ ...old, print: "aaaaaaaa" }] })]);
+  assert.deepEqual(world.findings().map(one => [one.number, readFinding(one.body)!.key]), [[finding!.number, "key payments github-pat aaaaaaaa"]]);
+});
+
+test("a key in a package of somebody else is told, and stops nothing", async () => {
+  const world = new World(), at = "/app/node_modules/@pay/client/test/key.pem:1";
+  const [said] = await world.say([answer("payments", images[1]!, { keys: [key("private-key", at), key("private-key", at.replace("key.pem", "other.pem"))] })]);
+  assert.equal(said!.answer, "ready");
+  assert.equal(world.findings().length, 1, "one for each package");
+  assert.match(world.findings()[0]!.body, /package that somebody else made/);
+  const [no] = await world.say([answer("payments", images[2]!, { keys: [key("private-key", "/app/tests/key.pem:1")] })]);
+  assert.equal(no!.answer, "holds", "a folder of ours is no such package, whatever its name");
+});
+
+test("a repository that nobody could look at is told, and never looks like a clean one", async () => {
+  const world = new World(), look = (day: string, found: ReturnType<typeof code> | "missing") => world.say([answer("payments", images[1]!)], day, { whole: true, code: found });
+  const said = () => { const all = readSaid(world.github.issues.find(one => one.title === SAID)!.body); return ["payments", "refunds"].map(name => [all[`code/${name}`]?.answer, all[`code/${name}`]?.why]); };
+  await look("2026-12-22", code({ name: "payments" }, { name: "refunds" }, { name: "payments", part: "outside" }, { name: "refunds", part: "outside" }));
+  assert.deepEqual([said(), world.findings().length], [[["looked", null], ["looked", null]], 0]);
+  await look("2026-12-23", code({ name: "payments", looked: false }, { name: "refunds" }, { name: "payments", part: "outside" }, { name: "refunds", part: "outside", looked: false }));
+  assert.deepEqual(said(), [["not-looked", "broken"], ["not-looked", "pull-requests-from-outside"]]);
+  const [finding] = world.findings();
+  assert.equal(finding!.title, "Porthos could not look for keys everywhere");
+  assert.match(finding!.body, /`code\/payments` \| not looked at \|/);
+  assert.match(finding!.body, /`code\/refunds` \| pull requests from outside: not looked at \|/);
+  await look("2026-12-24", code({ name: "payments", more: 12 }, { name: "refunds" }));
+  assert.deepEqual(said(), [["looked", "more-keys"], ["looked", null]]);
+  assert.match(finding!.body, /12 more keys than Porthos can list/);
+  await look("2026-12-25", "missing"); // the job that looks at our code has handed over nothing
+  assert.deepEqual(said(), [["not-looked", "broken"], ["not-looked", "broken"]]);
+  assert.equal(finding!.state, "open");
+  await look("2026-12-26", code({ name: "payments" }, { name: "refunds" }));
+  assert.deepEqual([finding!.state, said()], ["closed", [["looked", null], ["looked", null]]]);
+});
+
+test("two makers mend one flaw on two days, and each image has the days of its own maker", async () => {
+  const debian = flaw({ version: "3.5.7-1~deb13u3", fix: "3.5.7-1~deb13u4", since: "2026-12-20" }), alpine = flaw({ version: "3.5.8-r0", fix: "3.5.9-r1", since: "2026-11-15" });
+  const world = new World(), at = (app: string) => Object.entries(readFinding(world.findings()[0]!.body)!.images).find(([name]) => name.startsWith(app))![1];
+  await world.say([answer("ledger", images[2]!, { flaws: [alpine] })], "2026-12-24");
+  const [said] = await world.say([answer("payouts", images[0]!, { flaws: [debian] })]);
+  assert.equal(said!.answer, "ready", "its own fix came five days ago");
+  assert.deepEqual([at("payouts").fix, at("payouts").lastDay, at("payouts").holds], ["3.5.7-1~deb13u4", "2027-01-03", false]);
+  assert.deepEqual([at("ledger").fix, at("ledger").lastDay, at("ledger").holds], ["3.5.9-r1", "2026-11-29", true]);
+  assert.deepEqual([readFinding(world.findings()[0]!.body)!.fix, readFinding(world.findings()[0]!.body)!.lastDay], ["3.5.9-r1", "2026-11-29"], "the first lines name the nearest day");
+  await world.say([answer("refunds", images[1]!, { flaws: [flaw({ fix: null, since: null })] })]);
+  assert.equal(readFinding(world.findings()[0]!.body)!.lastDay, "2026-11-29", "an image without a fix takes no day away");
+  // The scanner names a later day for the same fix: that gives nobody more time.
+  await world.say([answer("payouts", images[0]!, { flaws: [{ ...debian, since: "2026-12-24" }] })]);
+  assert.equal(at("payouts").lastDay, "2027-01-03");
+});
+
+test("a run that lost the pen stops writing, and leaves the pen of the next one alone", async () => {
+  const world = new World(), run = (name: string): Results => new Results(world.github.call, undefined, undefined, 1, name), first = run("1"), second = run("2");
+  await assert.rejects(first.alone(async () => {
+    world.github.labels.set("busy", `${new Date(Date.now() - 11 * 60_000).toISOString()} 1`); // GitHub let us wait for eleven minutes
+    await second.alone(async () => {
+      await assert.rejects(first.keep(0), /another run writes now/);
+      assert.match(world.github.labels.get("busy")!, / 2$/);
+    });
+    world.github.labels.set("busy", `${new Date().toISOString()} 3`);
+    throw new Error("and the first one ends");
+  }), /the first one ends/);
+  assert.match(world.github.labels.get("busy")!, / 3$/, "nobody takes away what a third one holds");
 });

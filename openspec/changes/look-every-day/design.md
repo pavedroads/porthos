@@ -16,7 +16,7 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 
 **Two jobs.** The first fetches the image, the lists of flaws and the two lists of `guardrails/rules`, then opens the image in a container without a network, a sign-in or a right. It hands over a short answer in a fixed form (JSON Schema). The second checks that form, writes the finding and signs. `images` uses the first alone. Looked at: one job. Then whoever takes over the reading finds the right to sign beside it, and in 2026 a well-known scanner was taken over.
 
-**An App without a key.** GitHub trusts `look.yml` on `main` of this repository, and nothing else: another file, branch or event got no right (tried on 25 December). The App may write issues and signatures, and sits in this repository and in `porthos-results` only. Until the App `sign-in` is there, people sign in through this one (`pave/sign-in`), and what they write that way is never the word of Porthos.
+**An App that needs no key.** GitHub trusts `look.yml` on `main` of this repository, and nothing else: another file, branch or event got no right (tried on 25 December). The App may write issues and signatures, and sits in this repository and in `porthos-results` only. Until the App `sign-in` is there, people sign in through this one (`pave/sign-in`), and what they write that way is never the word of Porthos.
 
 **Pave asks, and a no is said in private.** Pave starts `look.yml` on `main` with the app and the digest. A yes is the signature. A no stands in `porthos-results`, where Pave and `pave-approval` read it, and the run ends as well as any other. Looked at: the build asks for the look. It would need a right in another repository.
 
@@ -30,7 +30,13 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 
 **Serious and attacked are not our opinion.** Serious: whoever makes the package says so. When they say nothing, 7.0 or more of 10 on the public scale (CVSS). Attacked: it is on the public list of flaws in use that the American agency CISA keeps. Security can add one, never take one off.
 
-**Keys are looked for in the whole history, every day.** All branches and pull requests of a repository take about a second (tried on 19 of ours), so nobody has to remember how far the last round came.
+**Keys are looked for in the whole history, every day.** A repository takes a few seconds, so nobody has to remember how far the last round came. What we wrote ourselves comes first: branches, tags and pull requests from our own branches. Pull requests from outside get a look of their own afterwards, with their own limits.
+
+**A key is named by a short checksum, not by its place.** So a second key in the same file is a second finding, and a key that moves with each build stays one. The checksum has eight letters: enough to tell our keys apart, too few to find a key with.
+
+**Only a real answer is a no.** Porthos fetches the statements, the image's list of files and the keys of the signing service itself, and says "not looked" when one of them does not come. GitHub's command then compares them without a network. Before a no counts, it has to say yes to a statement that we know is good.
+
+**Each image keeps the days of its own maker.** Debian and Alpine mend the same flaw on different days, and the 14 days run from the fix that this image can take.
 
 ## Risks / Trade-offs
 
@@ -39,6 +45,8 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 - [A "ready" is a public signature, and what stands in staging is public too] → Whoever takes the digest from there sees that a "ready" is missing. A "ready" also names the run that made it. So when a run began right after the change and ended well, and no "ready" names it, they can guess that Porthos said no to this image. They never see what it found. To hide that as well, the answer would have to be locked, or lie in `porthos-results`, for a yes and a no alike. `pave` and `pave-approval` would have to read it there.
 - [Strangers can look at our public images too] → 14 days are the limit and not the plan. `upkeep` starts in the same hour.
 - [The pull request with the fix shows that there was a flaw] → The fix is public by then. Its text says what moves, and not how to attack.
+- [A key in `node_modules` stops nothing] → Packages of others bring keys for their own tests, and no exception helps against a key. Security hears of each one, once for each package.
+- [The App still has a private key] → GitHub trusts `look.yml` without it, but whoever has the key can write findings and take a "ready" away. An owner deletes it at GitHub. It can't sign a "ready".
 - [On GitHub's free plan `porthos-results` has no rules] → Porthos writes each finding anew at every look, from what it sees. Only the line of an exception stays.
 
 ## Tried on 25 December 2026, at GitHub

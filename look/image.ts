@@ -11,8 +11,8 @@ const IMAGES = ["application/vnd.oci.image.manifest.v1+json", "application/vnd.d
 const MOST = 6 * 1024 ** 3; // all files of an image together: the machine at GitHub has room for that twice
 
 type Part = { mediaType: string; digest: string; size: number; platform?: { os?: string; architecture?: string } };
-/** `layers` are the unpacked ones, from the lowest to the highest, as the scanners name them. */
-export type Brought = { layers: string[]; config: Record<string, unknown> };
+/** `layers` are the unpacked ones, from the lowest to the highest, as the scanners name them. `files` are the same ones as they lie in the folder. */
+export type Brought = { layers: string[]; files: string[]; config: Record<string, unknown> };
 
 /** `repository` is the path in the registry, such as pavedroads/refunds. */
 export async function bring(repository: string, digest: string, folder: string, registry = "https://ghcr.io"): Promise<Brought> {
@@ -36,7 +36,7 @@ export async function bring(repository: string, digest: string, folder: string, 
   writeFileSync(join(folder, "index.json"), JSON.stringify({ schemaVersion: 2, mediaType: LISTS[0], manifests: [{ mediaType: image.mediaType, digest: picked, size: image.bytes.length }] }));
   const config = await from.document(image.config.digest, "blobs");
   if (!Array.isArray(config.rootfs?.diff_ids)) throw new Error("the image does not say what its layers are");
-  return { layers: config.rootfs.diff_ids, config };
+  return { layers: config.rootfs.diff_ids, files: (image.layers as Part[]).map(part => part.digest.slice("sha256:".length)), config };
 }
 
 /** Only the names of the unpacked layers, to tell the base from what a team put on top. */
@@ -46,6 +46,9 @@ export async function layersOf(repository: string, digest: string, registry = "h
   if (LISTS.includes(image.mediaType)) image = await from.document((image.manifests as Part[]).find(part => part.platform?.os === "linux" && part.platform.architecture === "amd64")!.digest);
   return (await from.document(image.config.digest, "blobs")).rootfs.diff_ids;
 }
+
+/** The list that names all files of an image. Its checksum is the digest, and this is what a proof is about. */
+export const manifestOf = async (repository: string, digest: string, registry = "https://ghcr.io"): Promise<Buffer> => (await new Source(registry, repository).document(digest)).bytes;
 
 /** Every version has its own name in the registry, and it should lead to one image for good. Gives back the other image when it doesn't. */
 export async function movedTo(repository: string, version: string, digest: string, registry = "https://ghcr.io"): Promise<string | null> {
