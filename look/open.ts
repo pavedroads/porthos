@@ -8,8 +8,9 @@ export const GRYPE = "ghcr.io/anchore/grype@sha256:4a04a5aa499cf7b31034a7a64adc0
 export const TRIVY = "ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"; // 0.77.0
 
 const SETTINGS = { GRYPE_CHECK_FOR_APP_UPDATE: "false", GRYPE_DB_AUTO_UPDATE: "false", GRYPE_DB_VALIDATE_AGE: "false", GRYPE_DB_CACHE_DIR: "/lists", TRIVY_CACHE_DIR: "/tmp/trivy", TRIVY_DISABLE_TELEMETRY: "true", HOME: "/tmp" };
+const GB = Number(process.env["LOOK_GB"] ?? 10); // GitHub's machine has 16. Set less on a computer that you share
 /** What every container gets, whatever runs in it. */
-export const WALLS = ["--rm", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--user", "65532:65532", "--pids-limit", "1024", "--memory", "10g", "--tmpfs", "/tmp:rw,size=8g,mode=1777"];
+export const WALLS = ["--rm", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--user", "65532:65532", "--pids-limit", "1024", "--memory", `${GB}g`, "--tmpfs", `/tmp:rw,size=${GB - 1}g,mode=1777`];
 
 /** Runs a program and gives back what it printed. Says nothing about its mistakes, because strangers read our lines. */
 export function run(command: string, args: string[], minutes: number, most = 256 * 1024 * 1024): Promise<string> {

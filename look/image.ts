@@ -55,11 +55,11 @@ class Source {
 
   async ask(path: string): Promise<Response> {
     for (let again = false; ; again = true) {
-      const answer = await fetch(`${this.registry}/v2/${this.repository}/${path}`, { headers: { accept: [...LISTS, ...IMAGES].join(", "), "user-agent": "pavedroads", ...(this.pass ? { authorization: `Bearer ${this.pass}` } : {}) }, signal: AbortSignal.timeout(600_000) });
+      const answer = await fetch(`${this.registry}/v2/${this.repository}/${path}`, { headers: { accept: [...LISTS, ...IMAGES].join(", "), ...(this.pass ? { authorization: `Bearer ${this.pass}` } : {}) }, signal: AbortSignal.timeout(600_000) });
       if (answer.ok) return answer;
       await answer.arrayBuffer();
       if (answer.status !== 401 || again) throw new Error(`the registry answers ${answer.status}`);
-      const token = await fetch(`${this.registry}/token?service=ghcr.io&scope=repository:${this.repository}:pull`, { headers: { "user-agent": "pavedroads" }, signal: AbortSignal.timeout(30_000) });
+      const token = await fetch(`${this.registry}/token?service=ghcr.io&scope=repository:${this.repository}:pull`, { signal: AbortSignal.timeout(30_000) });
       if (!token.ok) throw new Error(`the registry answers ${token.status}`);
       this.pass = (await token.json() as { token: string }).token;
     }
