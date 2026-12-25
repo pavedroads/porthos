@@ -17,6 +17,6 @@
     "typescript": "7.1.2"
   },
   "dependencies": {
-    "@pavedroads/specs": "github:pavedroads/specs#adb9142570b5e2a53877d4a4124983f04d18d877"
+    "@pavedroads/specs": "github:pavedroads/specs#3b759cc918634861b03e5d7a550cf92103986d41"
   }
 }

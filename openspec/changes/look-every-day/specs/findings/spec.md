@@ -33,7 +33,7 @@ For an image that others made, Porthos SHALL keep one entry for all its flaws, b
 - **THEN** Platform has one entry, and it closes after the round that finds none of them in the next version
 
 ### Requirement: Findings are private
-Findings SHALL be kept in `security-porthos-results`, the one private repository, which only Security, Pave and `pave-approval` can read. Both programs SHALL believe only what Porthos wrote there. A team SHALL see what concerns its own apps in the portal, after signing in. No board, issue, check or run that strangers can read SHALL say that a flaw is open.
+Findings SHALL be kept in `security-scanning-results`, the one private repository, which only Security, Pave and `pave-approval` can read. Both programs SHALL believe only what Porthos wrote there. A team SHALL see what concerns its own apps in the portal, after signing in. No board, issue, check or run that strangers can read SHALL say that a flaw is open.
 
 #### Scenario: Ines looks at the findings
 - **WHEN** Ines opens the Security tab of `merchant-app`

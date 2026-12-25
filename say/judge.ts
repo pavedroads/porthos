@@ -7,7 +7,7 @@ export type Kind = "flaw" | "key" | "base" | "blocked" | "proof" | "moved" | "bl
 /** One thing that is wrong with one image. `key` is its name for good: the same thing found again has the same key. */
 export type Seen = { key: string; kind: Kind; holds: boolean; flaw?: Flaw; at?: string; what?: string; since: string | null; lastDay: string | null; exception: string | null; mends?: Mends };
 export type Verdict = { answer: "ready" | "holds" | "not-looked"; seen: Seen[]; exceptions: string[] };
-/** What security-porthos-results knows already about a finding: since when we know each fix, and which exception was given for it, app by app. */
+/** What security-scanning-results knows already about a finding: since when we know each fix, and which exception was given for it, app by app. */
 export type Known = (key: string) => { fixes: Record<string, string>; exceptions: Record<string, string> } | undefined;
 
 const DAY = 86_400_000;

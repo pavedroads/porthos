@@ -1,4 +1,4 @@
-// The second job: takes the short answers, writes down what they mean in security-porthos-results, and signs "ready" when Pave asked and nothing stands against it.
+// The second job: takes the short answers, writes down what they mean in security-scanning-results, and signs "ready" when Pave asked and nothing stands against it.
 // Here is the only right to write and to sign. So nothing runs here that somebody else wrote, and nothing of an image comes here but the short answer.
 // node say/say.ts key   makes the lock for this run. What it opens with stays on this machine.
 // node say/say.ts       waits for the answers. AT is the moment at which this run began. When everything was asked for, LIST holds the images that ran then, and NUMBERS which job looks at which.

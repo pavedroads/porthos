@@ -1,4 +1,4 @@
-// One flaw is one finding, however many images have it. A finding is an issue in security-porthos-results, and its last lines hold it once more for programs.
+// One flaw is one finding, however many images have it. A finding is an issue in security-scanning-results, and its last lines hold it once more for programs.
 // Each look writes it anew from what it sees. From the issue itself we take over only what this look can't know: the other images, and the exceptions.
 import type { Answer, CodeAnswer } from "../shared/answer.ts";
 import { HANDBOOK } from "../shared/handbook.ts";

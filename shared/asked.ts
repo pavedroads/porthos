@@ -5,7 +5,7 @@ import { isDigest, isName, isOthers } from "./names.ts";
 
 /** `version`: the name that this image has in the registry, when a file in `platform-deployments` says so. `repository`: who builds this program, when a tool.yaml says so. An image that others made has its whole name here, such as quay.io/keycloak/keycloak:26.8.4, and `files` are those in the package of the clusters that name it. */
 export type Asked = { name: string; image: string; version?: string; repository?: string; files?: string[] };
-/** `exception`: E-12 was given for the finding with this number in security-porthos-results. Only Pave can say it, and only here. */
+/** `exception`: E-12 was given for the finding with this number in security-scanning-results. Only Pave can say it, and only here. */
 export type Payload = { app?: unknown; image?: unknown; exception?: { record?: unknown; finding?: unknown } };
 
 export function readEvent(file = process.env["GITHUB_EVENT_PATH"] ?? ""): Payload {

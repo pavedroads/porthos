@@ -2,7 +2,7 @@
 
 ## 1. Try first what nobody has tried
 
-- [ ] 1.1 Start a run through the App `pave`. (The sign-in without a key passed on 25 December for the right file, branch and event, and was refused for any other. Since that day GitHub trusts `look.yml` on `main`, and the App `porthos` sits in `security-porthos` and `security-porthos-results` only.) First, by hand, by the owner, in the browser: take the line from our test away. See that the run writes one issue, and that the same workflow on a branch gets no right.
+- [ ] 1.1 Start a run through the App `pave`. (The sign-in without a key passed on 25 December for the right file, branch and event, and was refused for any other. Since that day GitHub trusts `look.yml` on `main`, and the App `porthos` sits in `security-scanning` and `security-scanning-results` only.) First, by hand, by the owner, in the browser: take the line from our test away. See that the run writes one issue, and that the same workflow on a branch gets no right.
   - Seen: Pave started the run, it wrote its findings, and a branch got no token (401), also under the same file name. Open: the owner takes the line of the first trial away.
 - [ ] 1.2 Look at two images on request, a clean one and one with an old flaw. Measure the time: the test passes when each answer is there within 30 minutes. See that nobody can tell the two runs apart from outside.
   - Seen: 5 minutes each, and the two runs are the same line for line. Open: the "ready" itself is public, see Risks in the design.
@@ -40,7 +40,7 @@
   - Seen in a test: after 48 hours it counts no more. Open: Pave asks again by itself.
 - [ ] 3.3 Take it back. In a test, put a flaw of a "ready" image onto the list of flaws in use. See that the next look takes the signature back, and that a yes gives no permit.
   - Seen at GitHub: the signature is gone after a flaw in use was found. Open: the yes that gives no permit, together with `pave-approval`.
-- [ ] 3.4 Sign in its place with the test keys of two people, together with `security-guardrails/approval`. See that one alone is refused, two without Security too, and also two after a no, which `pave-approval` reads itself in `security-porthos-results`. See that this image is the first one when Porthos is back.
+- [ ] 3.4 Sign in its place with the test keys of two people, together with `security-guardrails/approval`. See that one alone is refused, two without Security too, and also two after a no, which `pave-approval` reads itself in `security-scanning-results`. See that this image is the first one when Porthos is back.
   - Open: not tried. It takes two people, and there is one real one so far.
 - [ ] 3.5 Write the page "Porthos does not answer". See that Daniel can follow it without asking anybody.
   - Open: the handbook has a page for whoever reads "not looked". What Security does when Porthos stays silent is not written there yet.

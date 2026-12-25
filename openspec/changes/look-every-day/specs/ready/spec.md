@@ -6,7 +6,7 @@
 ## ADDED Requirements
 
 ### Requirement: Ready is for one image and 48 hours
-After a look that found nothing against a release, Porthos SHALL sign "ready" for this one image, for 48 hours from the look. It SHALL not sign when a flaw is past its limit (`security-porthos/findings`), a key is inside, the base has ended or left the list, or Security blocked the image, its base or the version of its build (`security-guardrails/rules`). An open exception counts, for its own finding only. A flaw with days left stops nothing.
+After a look that found nothing against a release, Porthos SHALL sign "ready" for this one image, for 48 hours from the look. It SHALL not sign when a flaw is past its limit (`security-scanning/findings`), a key is inside, the base has ended or left the list, or Security blocked the image, its base or the version of its build (`security-guardrails/rules`). An open exception counts, for its own finding only. A flaw with days left stops nothing.
 
 #### Scenario: Nine days left
 - **GIVEN** a serious flaw in `payouts` has had a fix for 5 days
