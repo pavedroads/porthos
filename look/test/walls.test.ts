@@ -1,11 +1,11 @@
 // Plays an image that has taken over the scanner: a shell in the same container, behind the same walls. It needs Docker, so `npm test` leaves it out on a computer without.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { chmodSync, existsSync, readdirSync, rmdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { TRIVY, inside, run } from "../open.ts";
+import { folder } from "../../shared/test/folder.ts";
+import { TRIVY, emptyLists, inside, run } from "../open.ts";
 
 const docker = spawnSync("docker", ["version"], { stdio: "ignore" }).status === 0;
 const TRIES = `
@@ -23,15 +23,25 @@ say "gets more rights" "grep -E '^Cap(Prm|Eff|Bnd):' /proc/self/status | grep -v
 say "writes into its own tmp" "touch /tmp/changed"
 `;
 
-test("An image that attacks the scanner", { skip: docker || process.env["CI"] ? false : "no Docker here" }, async () => {
-  const folder = mkdtempSync(join(tmpdir(), "walls-"));
-  writeFileSync(join(folder, "index.json"), "{}");
-  const out = await run("docker", inside(TRIVY, { [folder]: "/image:ro" }, ["-c", TRIES], ["--network", "none", "--entrypoint", "sh"]), 5);
+test("An image that attacks the scanner", { skip: docker || process.env["CI"] ? false : "no Docker here" }, async t => {
+  const image = folder(t);
+  writeFileSync(join(image, "index.json"), "{}");
+  const out = await run("docker", inside(TRIVY, { [image]: "/image:ro" }, ["-c", TRIES], ["--network", "none", "--entrypoint", "sh"]), 5);
   const answers = Object.fromEntries(out.trim().split("\n").map(line => line.split(": ")));
   assert.deepEqual(answers, {
     "calls an address": "no", "calls a name": "no", "calls this machine": "no", "has a network card": "no", "finds a sign-in": "no", "sees our files": "no",
     "writes into the image": "no", "writes into the program": "no", "is somebody": "no", "gets more rights": "no",
     "writes into its own tmp": "yes", // so that this test can see a yes at all
   });
-  assert.deepEqual(readdirSync(folder), ["index.json"]);
+  assert.deepEqual(readdirSync(image), ["index.json"]);
+});
+
+test("the list of flaws can be deleted again, although nobody wrote it", { skip: docker || process.env["CI"] ? false : "no Docker here" }, async t => {
+  const lists = folder(t);
+  chmodSync(lists, 0o777);
+  await run("docker", inside(TRIVY, { [lists]: "/lists:rw" }, ["-c", "mkdir -m 700 /lists/6 && touch /lists/6/list"], ["--network", "none", "--entrypoint", "sh"]), 5);
+  assert.ok(existsSync(join(lists, "6")));
+  assert.throws(() => rmdirSync(join(lists, "6")), "not as whoever started it");
+  await emptyLists(lists);
+  assert.deepEqual(readdirSync(lists), []);
 });

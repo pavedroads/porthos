@@ -27,6 +27,7 @@ jobs:
       contents: read
     outputs:
       everything: ${{ steps.plan.outputs.everything }}
+      at: ${{ steps.plan.outputs.at }}
       numbers: ${{ steps.plan.outputs.numbers }}
       list: ${{ steps.plan.outputs.list }}
     steps:
@@ -129,4 +130,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           LIST: ${{ needs.plan.outputs.list }}
+          AT: ${{ needs.plan.outputs.at }}
         run: node say/say.ts

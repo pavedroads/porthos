@@ -40,9 +40,10 @@ const fresh = (one: Seen, today: string): Finding => ({
 
 /**
  * Puts one look into the findings that are there. Gives back only those that changed.
- * `runs`: the places of everything that runs, when this round looked at all of it. An image that runs no more leaves every finding.
+ * `runs`: the places of everything that ran at the moment `at`, when this round looked at all of it. An image that runs no more leaves every finding.
+ * One that was looked at after that moment stays: Pave asked for it while the round was under way.
  */
-export function merge(before: Map<string, Finding>, look: Looked, today: string, runs?: Set<string>): Map<string, Finding> {
+export function merge(before: Map<string, Finding>, look: Looked, today: string, runs?: { places: Set<string>; at: string }): Map<string, Finding> {
   const place = placeOf(look.name, look.image), changed = new Map<string, Finding>(), seen = new Map(look.seen.map(one => [one.key, one]));
   for (const key of new Set([...before.keys(), ...seen.keys()])) {
     const old = before.get(key), one = seen.get(key), next: Finding = structuredClone(old ?? fresh(one!, today));
@@ -54,7 +55,7 @@ export function merge(before: Map<string, Finding>, look: Looked, today: string,
       delete next.images[place];
       next.holds = next.holds.filter(digest => digest !== look.image);
     }
-    if (runs) for (const known of Object.keys(next.images)) if (!runs.has(known)) {
+    if (runs) for (const [known, { looked }] of Object.entries(next.images)) if (!runs.places.has(known) && looked < runs.at) {
       delete next.images[known];
       next.holds = next.holds.filter(digest => digest.slice(7, 19) !== known.split("@")[1]);
     }

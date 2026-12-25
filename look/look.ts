@@ -10,31 +10,10 @@ import { readLists } from "../shared/lists.ts";
 import { ORGANISATION } from "../shared/names.ts";
 import { evenOut, handedOver } from "../shared/run.ts";
 import { seal } from "../shared/seal.ts";
-import { bring, layersOf, movedTo } from "./image.ts";
-import { fetchLists, flawsOf, keysOf } from "./open.ts";
+import { layersOf, movedTo } from "./image.ts";
+import { fetchLists } from "./open.ts";
 import { checkProofs } from "./proofs.ts";
-import { type FlawReport, type KeyReport, flawsIn, keysIn, listIs, packagesIn } from "./short.ts";
-import { MUST_FIND, writeImage } from "./test-image.ts";
-
-const CISA = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
-
-/** The list of flaws in use, straight from CISA. The scanner brings a copy from last night, so a missing answer only makes ours a day older. */
-async function flawsInUse(): Promise<Set<string>> {
-  try {
-    const answer = await fetch(CISA, { signal: AbortSignal.timeout(60_000) });
-    const { vulnerabilities } = await answer.json() as { vulnerabilities: { cveID: string }[] };
-    return new Set(vulnerabilities.map(one => one.cveID));
-  } catch {
-    return new Set();
-  }
-}
-
-/** Do both scanners see what they have to see? */
-async function scannersWork(folder: string, lists: string): Promise<boolean> {
-  writeImage(folder);
-  const flaws = flawsIn(JSON.parse(await flawsOf(folder, lists)) as FlawReport, new Set(), new Set()).flaws.map(flaw => flaw.id), keys = keysIn(JSON.parse(await keysOf(folder)) as KeyReport);
-  return MUST_FIND.flaws.every(id => flaws.includes(id)) && keys.length >= MUST_FIND.keys;
-}
+import { flawsInUse, scannersWork, see } from "./see.ts";
 
 export async function look({ name, image, version }: Asked): Promise<Answer> {
   const work = mkdtempSync(join(tmpdir(), "look-")), lists = join(work, "lists"), who = { name, image };
@@ -45,20 +24,12 @@ export async function look({ name, image, version }: Asked): Promise<Answer> {
   if (proof.why) return nothing(who, "no-proof", proof.why);
   if (!fetched) return nothing(who, "not-looked", "list-missing");
   if (!await scannersWork(join(work, "test"), lists)) return nothing(who, "not-looked", "test-missed");
-  const folder = join(work, "image");
-  let brought, moved: string | null = null;
+  let moved: string | null = null;
   if (version) try { moved = await movedTo(`${ORGANISATION}/${name}`, version, image); } catch { /* nobody starts an image by its name, so a name that is gone does no harm */ }
-  try { brought = await bring(`${ORGANISATION}/${name}`, image, folder); } catch { return nothing(who, "not-looked", "cannot-fetch"); }
-  try {
-    const [flawText, keyText] = await Promise.all([flawsOf(folder, lists), keysOf(folder)]);
-    const flawReport = JSON.parse(flawText) as FlawReport, keyReport = JSON.parse(keyText) as KeyReport, old = listIs(flawReport, new Date());
-    if (old) return nothing(who, "not-looked", old);
-    if (packagesIn(keyReport) === 0) return nothing(who, "not-looked", "cannot-read");
-    const below = proof.base ? new Set(name.startsWith("images/") ? brought.layers : await layersOf(`${ORGANISATION}/images/${proof.base.name}`, proof.base.digest)) : new Set<string>();
-    return { ...who, state: "looked", why: null, looked: new Date().toISOString(), build: proof.build, base: proof.base, moved, ...flawsIn(flawReport, below, inUse), keys: keysIn(keyReport) };
-  } catch {
-    return nothing(who, "not-looked", "cannot-read");
-  }
+  // The layers of our copy are the base, and whatever lies on top is the team's.
+  const { base } = proof, below = async (own: string[]): Promise<string[]> => name.startsWith("images/") ? own : base ? layersOf(`${ORGANISATION}/images/${base.name}`, base.digest) : [];
+  const seen = await see({ repository: `${ORGANISATION}/${name}`, digest: image }, join(work, "image"), lists, inUse, below);
+  return typeof seen === "string" ? nothing(who, "not-looked", seen) : { ...who, state: "looked", why: null, looked: new Date().toISOString(), build: proof.build, base, moved, ...seen };
 }
 
 if (import.meta.main) {

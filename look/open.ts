@@ -30,8 +30,11 @@ export function run(command: string, args: string[], minutes: number, most = 256
 export const inside = (image: string, folders: Record<string, string>, args: string[], walls = ["--network", "none"]): string[] =>
   ["run", ...WALLS, ...walls, ...Object.entries(SETTINGS).flatMap(([name, value]) => ["--env", `${name}=${value}`]), ...Object.entries(folders).flatMap(([from, to]) => ["--volume", `${resolve(from)}:${to}`]), image, ...args];
 
-/** The newest list of flaws. This container has a network, and it never sees an image. */
-export const fetchLists = (lists: string): Promise<string> => run("docker", inside(GRYPE, { [lists]: "/lists:rw" }, ["db", "update", "--quiet"], ["--network", "bridge"]), 15);
+/** The newest list of flaws. This container has a network, and it never sees an image. It sorts some gigabytes: in memory at GitHub, and on the disk on a computer that you share, which takes longer. */
+export const fetchLists = (lists: string): Promise<string> => run("docker", inside(GRYPE, { [lists]: "/lists:rw" }, ["db", "update", "--quiet"], ["--network", "bridge", ...(process.env["LOOK_GB"] ? ["--env", "SQLITE_TMPDIR=/lists"] : [])]), 15);
+
+/** The scanner writes its list as nobody, so whoever started it can't delete it. This empties the folder the same way. For a computer that stays: GitHub throws its machine away. */
+export const emptyLists = (lists: string): Promise<string> => run("docker", inside(TRIVY, { [lists]: "/lists:rw" }, ["/lists", "-mindepth", "1", "-delete"], ["--network", "none", "--entrypoint", "find"]), 5);
 
 export const flawsOf = (image: string, lists: string): Promise<string> => run("docker", inside(GRYPE, { [image]: "/image:ro", [lists]: "/lists:ro" }, ["oci-dir:/image", "--output", "json", "--quiet"]), 15);
 
