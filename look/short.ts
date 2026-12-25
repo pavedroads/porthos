@@ -14,7 +14,7 @@ type Found = {
 export type FlawReport = { matches: Found[]; descriptor?: { db?: { status?: { built?: string } } } };
 export type KeyReport = { Results?: { Target?: string; Packages?: unknown[]; Secrets?: { RuleID?: string; StartLine?: number }[] }[] };
 
-const cut = (text: string, most: number): string => text.replace(/[^A-Za-z0-9@._+/:~-]/g, "_").slice(0, most) || "unknown";
+export const cut = (text: string, most: number): string => text.replace(/[^A-Za-z0-9@._+/:~-]/g, "_").slice(0, most) || "unknown";
 const day = (text: string | undefined): string | null => text && /^20\d\d-\d\d-\d\d/.test(text) ? text.slice(0, 10) : null;
 
 /** Is the list of flaws there, and young enough? A list that does not say when it was made is no list. */

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The short answer about our own repositories: which keys were ever in them",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["looked", "repositories"],
+  "properties": {
+    "looked": {"type": "string", "pattern": "^20\\d\\d-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d{3})?Z$"},
+    "repositories": {
+      "type": "array",
+      "maxItems": 300,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "looked", "keys"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,100}$"},
+          "looked": {"type": "boolean"},
+          "keys": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "at", "commit"],
+              "properties": {
+                "kind": {"type": "string", "pattern": "^[a-z0-9-]{1,60}$"},
+                "at": {"type": "string", "pattern": "^[A-Za-z0-9@._+/:~-]{1,200}$"},
+                "commit": {"type": ["string", "null"], "pattern": "^[0-9a-f]{40}$"}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

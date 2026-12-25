@@ -7,7 +7,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 const need = (name: string): string => process.env[name] || (() => { throw new Error(`${name} is not set`); })();
 
-async function github(path: string): Promise<Response> {
+export async function github(path: string): Promise<Response> {
   const answer = await fetch(path.startsWith("https://") ? path : `https://api.github.com${path}`, { headers: { authorization: `Bearer ${need("GH_TOKEN")}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28" }, signal: AbortSignal.timeout(60_000) });
   if (!answer.ok) throw new Error(`GitHub answers ${answer.status}`);
   return answer;

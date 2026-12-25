@@ -1,5 +1,5 @@
 // Which images does this run look at? One, when Pave names one. Otherwise everything that runs, and every card in `images`.
-// node look/plan.ts   reads the folders deployments, clusters and images, as they stand on main. Writes `numbers` and `list` for the jobs that follow.
+// node look/plan.ts   reads the folders deployments, clusters and images, as they stand on main. Writes `everything`, `numbers` and `list` for the jobs that follow.
 // What runs is public, so the list is printed. The one image that Pave asks about is not: with it a stranger could tell a no from a yes.
 import { appendFileSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -46,5 +46,5 @@ export function everything(folders: { deployments: string; clusters: string; ima
 if (import.meta.main) {
   const one = oneImage(readEvent()), list = one ? [] : everything({ deployments: "deployments", clusters: "clusters", images: "images" });
   console.log(one ? "One image, because Pave asked." : `Everything that runs, and every image that we may build on: ${list.length}\n${list.map(each => `${each.name}@${each.image}`).join("\n")}`);
-  appendFileSync(process.env["GITHUB_OUTPUT"]!, `numbers=${JSON.stringify(one ? [0] : list.map((_, number) => number))}\nlist=${JSON.stringify(list)}\n`);
+  appendFileSync(process.env["GITHUB_OUTPUT"]!, `everything=${!one}\nnumbers=${JSON.stringify(one ? [0] : list.map((_, number) => number))}\nlist=${JSON.stringify(list)}\n`);
 }

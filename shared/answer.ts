@@ -23,5 +23,16 @@ export function readAnswer(text: string, asked: { name: string; image: string })
   return answer;
 }
 
+/** A key in one of our repositories: in which file, and which commit brought it in. */
+export type CodeKey = { kind: string; at: string; commit: string | null };
+export type CodeAnswer = { looked: string; repositories: { name: string; looked: boolean; keys: CodeKey[] }[] };
+const codeSchema = JSON.parse(readFileSync(new URL("code.schema.json", import.meta.url), "utf8")) as Schema;
+
+export function readCodeAnswer(text: string): CodeAnswer {
+  const answer = JSON.parse(text) as CodeAnswer, wrong = misfits(answer, codeSchema);
+  if (wrong.length > 0) throw new Error(`the answer does not fit the form: ${wrong.join(", ")}`);
+  return answer;
+}
+
 export const nothing = (asked: { name: string; image: string }, state: State, why: Why, now = new Date()): Answer =>
   ({ ...asked, state, why, looked: now.toISOString(), build: null, base: null, flaws: [], keys: [], more: 0 });

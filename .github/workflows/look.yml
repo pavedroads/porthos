@@ -26,6 +26,7 @@ jobs:
     permissions:
       contents: read
     outputs:
+      everything: ${{ steps.plan.outputs.everything }}
       numbers: ${{ steps.plan.outputs.numbers }}
       list: ${{ steps.plan.outputs.list }}
     steps:
@@ -79,6 +80,26 @@ jobs:
       - name: Hand over the locked answer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: 'answer-${{ matrix.number }}', path: work/answer/answer, if-no-files-found: error, retention-days: 1, compression-level: 0}
+
+  code:
+    needs: plan
+    if: needs.plan.outputs.everything == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read # to fetch the lock that `say` made
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 26.15.1, package-manager-cache: false}
+      - name: Look for keys in all our repositories, with their whole history
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: node look/code.ts
+      - name: Hand over the locked answer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: answer-code, path: work/answer/answer, if-no-files-found: error, retention-days: 1, compression-level: 0}
 
   say:
     needs: plan # and not `look`: it starts beside it, so that its lock is there before the first answer

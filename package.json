@@ -5,12 +5,15 @@
   "license": "MIT",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=26" },
+  "engines": {
+    "node": ">=26"
+  },
   "scripts": {
     "test": "node --test \"{look,say,shared}/test/*.test.ts\"",
     "types": "tsc --noEmit"
   },
   "devDependencies": {
+    "@pavedroads/specs": "github:pavedroads/specs#6002f9cd86cda0d774ee09d84dd9e7fa80fd51fa",
     "@types/node": "26.6.12",
     "typescript": "7.1.2"
   }

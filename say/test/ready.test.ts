@@ -19,7 +19,7 @@ test("Nine days left", async () => {
   assert.equal(said!.answer, "ready");
   const { predicate, digest: about } = world.signatures.get(1)! as any;
   assert.equal(about, image);
-  assert.deepEqual(predicate, { image, looked: "2026-12-25T06:00:00.000Z", until: "2026-12-27T06:00:00.000Z", rules: { "SEC-01": 1, "SEC-04": 1, "SEC-10": 1 }, exceptions: [], timestamp: "2026-12-25T06:00:00.000Z" });
+  assert.deepEqual(predicate, { image, looked: "2026-12-25T06:00:00.000Z", until: "2026-12-27T06:00:00.000Z", rules: { "SEC-01": 1, "SEC-04": 1, "SEC-10": 1 }, exceptions: [], timestamp: "2026-12-25T06:05:00.000Z" });
   assert.match(world.findings()[0]!.body, /Last day: \*\*3 January 2027\*\*/);
   assert.ok(!world.findings()[0]!.labels.some(label => label.name === "holds"));
 });
@@ -67,6 +67,20 @@ test("an exception counts for its own finding only, and until its last day", asy
   assert.equal(await says([old], "2027-01-20"), "ready");
   assert.equal(await says([old], "2027-01-21"), "holds");
   assert.equal(await says([{ ...old, attacked: true }], "2027-01-02"), "holds", "it ends when attackers use the flaw");
+});
+
+test("an exception for a base that has ended counts for the image that it names, and for no other", async () => {
+  const says = async (exception: object): Promise<string> => {
+    const world = new World();
+    world.lists = lists({ cards: new Map([["node-26", { name: "node-26", use: "base", ends: "2026-10" }]]), exceptions: [{ rule: "SEC-10", app: "payouts", ends: "2027-01-10", record: "E-14", ...exception }] });
+    return (await world.say([answer("payouts", image)]))[0]!.answer;
+  };
+  assert.equal(await says({ image }), "ready");
+  assert.equal(await says({ image: BASE }), "ready");
+  assert.equal(await says({ image: digest("9") }), "holds");
+  assert.equal(await says({}), "holds");
+  assert.equal(await says({ image, ends: "2026-12-24" }), "holds");
+  assert.equal(await says({ image, app: "ledger" }), "holds");
 });
 
 test("Yesterday ready, today not", async () => {

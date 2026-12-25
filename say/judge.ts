@@ -16,11 +16,9 @@ export const plusDays = (day: string, days: number): string => dayOf(new Date(Da
 export function judge(answer: Answer, lists: Lists, known: Known, now: Date): Verdict {
   const today = dayOf(now), used = new Set<string>(), seen: Seen[] = [];
   if (answer.state === "not-looked") return { answer: "not-looked", seen, exceptions: [] };
-  /** An exception counts when Security's file is there, for this app and this rule, until its last day. */
-  const open = (rule: string, record?: string): string | null => {
-    const found = lists.exceptions.find(one => one.rule === rule && one.app === answer.name && one.ends >= today && (record === undefined || one.record === record));
-    return found?.record ?? null;
-  };
+  /** An exception counts when Security's file is there, for this app and this rule, until its last day: SEC-04 for the finding that it was given for, SEC-10 for the image that it names. */
+  const open = (rule: string, isMeant: (one: Lists["exceptions"][number]) => boolean): string | null =>
+    lists.exceptions.find(one => one.rule === rule && one.app === answer.name && one.ends >= today && isMeant(one))?.record ?? null;
   const add = (one: Partial<Seen> & Pick<Seen, "key" | "kind">): void => {
     const whole: Seen = { holds: true, since: null, lastDay: null, exception: null, ...one };
     if (whole.exception && whole.holds === false) used.add(whole.exception);
@@ -30,7 +28,7 @@ export function judge(answer: Answer, lists: Lists, known: Known, now: Date): Ve
   if (answer.state === "no-proof") add({ key: `proof ${answer.name}`, kind: "proof", what: answer.why ?? "name" });
   if (lists.blocked.includes(answer.image)) add({ key: `blocked ${answer.name}`, kind: "blocked", what: "image" });
   if (answer.base) {
-    const { name, digest } = answer.base, card = lists.cards.get(name), exception = open("SEC-10");
+    const { name, digest } = answer.base, card = lists.cards.get(name), exception = open("SEC-10", one => one.image === answer.image || one.image === digest);
     if (lists.blocked.includes(digest) && digest !== answer.image) add({ key: `blocked base ${name}`, kind: "blocked", what: "base" });
     if (!card || (card.use !== "base" && !answer.name.startsWith("images/"))) add({ key: `base ${name}`, kind: "base", what: "left", exception, holds: !exception });
     else if (card.ends < today.slice(0, 7)) add({ key: `base ${name}`, kind: "base", what: "ended", since: card.ends, exception, holds: !exception });
@@ -42,7 +40,7 @@ export function judge(answer: Answer, lists: Lists, known: Known, now: Date): Ve
     if (!flaw.fix) { add({ key, kind: "flaw", flaw, holds: false }); continue; }           // nobody can mend it yet, so there is no limit
     // The day a fix was known only ever moves back: a later look can't give more time.
     const since = [flaw.since ?? today, before?.since ?? today].sort()[0]!, lastDay = plusDays(since, lists.days.serious);
-    const record = before?.exceptions[answer.name], exception = today > lastDay && record ? open("SEC-04", record) : null;
+    const record = before?.exceptions[answer.name], exception = today > lastDay && record ? open("SEC-04", one => one.record === record) : null;
     add({ key, kind: "flaw", flaw, since, lastDay, exception, holds: today > lastDay && !exception });
   }
   return { answer: seen.some(one => one.holds) ? "holds" : "ready", seen, exceptions: [...used].sort() };

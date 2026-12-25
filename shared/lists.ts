@@ -4,7 +4,8 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 export type Card = { name: string; use: string; ends: string };
-export type Exception = { rule: string; app: string; ends: string; record: string };
+/** `image`: only for SEC-10, the one image that may go on with a base that has ended. */
+export type Exception = { rule: string; app: string; ends: string; record: string; image?: string };
 export type Lists = {
   versions: { app: string[]; tool: string[] };
   blocked: string[];
@@ -67,7 +68,8 @@ export function readLists(guardrails: string, images: string): Lists {
     ...readRules(join(guardrails, "rules")),
     exceptions: files(join(guardrails, "exceptions")).map(file => {
       const text = readFileSync(join(guardrails, "exceptions", file), "utf8");
-      return { rule: need(text, "rule", file), app: need(text, "app", file), ends: need(text, "ends", file), record: need(text, "record", file) };
+      const image = field(text, "image");
+      return { rule: need(text, "rule", file), app: need(text, "app", file), ends: need(text, "ends", file), record: need(text, "record", file), ...(image ? { image } : {}) };
     }),
     cards,
   };
