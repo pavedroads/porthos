@@ -1,4 +1,4 @@
-// porthos-results, the one private repository: a finding is an issue there, and one more issue says what Porthos said last about each image.
+// security-porthos-results, the one private repository: a finding is an issue there, and one more issue says what Porthos said last about each image.
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { type Homes, calledNow } from "../shared/apps.ts";

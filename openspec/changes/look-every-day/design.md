@@ -8,17 +8,17 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 
 **Goals:** no release waits for a look. No finding gets out. Whoever takes over the part that reads files gets nothing else.
 
-**Non-Goals:** how Porthos knows a flaw, pull requests (`guardrails/rules`), which images we may use (`images/approved-list`), who puts an app live (`guardrails/approval`), who mends (`agents/upkeep`).
+**Non-Goals:** how Porthos knows a flaw, pull requests (`security-guardrails/rules`), which images we may use (`platform-images/approved-list`), who puts an app live (`security-guardrails/approval`), who mends (`platform-agents/upkeep`).
 
 ## Decisions
 
 **It runs on GitHub's machines,** a new one for each image of ours, so a file that attacks finds no other image and no machine of ours. Looked at: a program in our cluster. It would open strangers' files next door to production.
 
-**Two jobs.** The first fetches the image, the lists of flaws and the two lists of `guardrails/rules`, then opens the image in a container without a network, a sign-in or a right. It hands over a short answer in a fixed form (JSON Schema). The second checks that form, writes the finding and signs. `images` uses the first alone. Looked at: one job. Then whoever takes over the reading finds the right to sign beside it, and in 2026 a well-known scanner was taken over.
+**Two jobs.** The first fetches the image, the lists of flaws and the two lists of `security-guardrails/rules`, then opens the image in a container without a network, a sign-in or a right. It hands over a short answer in a fixed form (JSON Schema). The second checks that form, writes the finding and signs. `platform-images` uses the first alone. Looked at: one job. Then whoever takes over the reading finds the right to sign beside it, and in 2026 a well-known scanner was taken over.
 
-**An App that needs no key.** GitHub trusts `look.yml` on `main` of this repository, and nothing else: another file, branch or event got no right (tried on 25 December). The App may write issues and signatures, and sits in this repository and in `porthos-results` only. Until the App `sign-in` is there, people sign in through this one (`pave/sign-in`), and what they write that way is never the word of Porthos.
+**An App that needs no key.** GitHub trusts `look.yml` on `main` of this repository, and nothing else: another file, branch or event got no right (tried on 25 December). The App may write issues and signatures, and sits in this repository and in `security-porthos-results` only. Until the App `sign-in` is there, people sign in through this one (`platform-pave/sign-in`), and what they write that way is never the word of Porthos.
 
-**Pave asks, and a no is said in private.** Pave starts `look.yml` on `main` with the app and the digest. A yes is the signature. A no stands in `porthos-results`, where Pave and `pave-approval` read it, and the run ends as well as any other. Looked at: the build asks for the look. It would need a right in another repository.
+**Pave asks, and a no is said in private.** Pave starts `look.yml` on `main` with the app and the digest. A yes is the signature. A no stands in `security-porthos-results`, where Pave and `pave-approval` read it, and the run ends as well as any other. Looked at: the build asks for the look. It would need a right in another repository.
 
 **The signature is kept at GitHub with this repository,** not beside the image. For that Porthos would need the right to write in the registry of every app.
 
@@ -38,7 +38,7 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 
 **The list comes from every file of the clusters,** and not from a few that we know. So an image is found wherever somebody starts one. A name in our own registry that no repository of ours builds is on the list too. Then nobody can prove where it comes from, and Security hears of it.
 
-**An app has one name, and its images may lie under two.** `org/repositories.yaml` says how the repository of an app is called today, and how it was called before (`was`). The image, its record and its certificate have the name of the day on which it was built, and nothing changes that later. So Porthos looks under both, today's first, and the record may say one of the two. It need not be the one under which the image lies: a build that runs while the name changes pushes with the old one and signs with the new one. The number of the repository stands in the certificate too, and it has to be the one that GitHub gives today. So a new repository with an old name counts for nothing. Whatever is no app in that list is no app here. Looked at: only today's name. Then each image from before is one that nobody can prove, and nothing could go back to it. Looked at too: any name that ends with the app's. Then somebody else's repository counts for `payments`.
+**An app has one name, and its images may lie under several.** `org/repositories.yaml` says how the repository of an app is called today, and `namesOf` in `specs` how it was called before. The image, its record and its certificate have the name of the day on which it was built, and nothing changes that later. So Porthos looks under each of them, today's first, and the record may say any of them. It need not be the one under which the image lies: a build that runs while the name changes pushes with the old one and signs with the new one. The number of the repository stands in the certificate too, and it has to be the one that GitHub gives today. So a new repository with an old name counts for nothing. Whatever is no app in that list is no app here. Looked at: only today's name. Then each image from before is one that nobody can prove, and nothing could go back to it. Looked at too: any name that ends with the app's. Then somebody else's repository counts for `payments`.
 
 **No job installs a package, and one file is run that lies in another repository:** `words.js` of `specs`, which says how a repository is called after its app. The workflow fetches it at the commit that `package.json` names, and a test compares the two. The file brings in no other. Looked at: our own copy of that rule. It would be the second list of what no app can be called.
 
@@ -52,7 +52,7 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 
 - [Porthos is wrong, and holds every release up] → One person from Security gives an app time the same day, and two of them mend Porthos.
 - [Porthos was taken over and finds nothing] → The test image shows it the next time. Until then the reader, the waiting days for new packages and the 10% of a release still stand.
-- [A "ready" is a public signature, and what stands in staging is public too] → Whoever takes the digest from there sees that a "ready" is missing. A "ready" also names the run that made it. So when a run began right after the change and ended well, and no "ready" names it, they can guess that Porthos said no to this image. They never see what it found. To hide that as well, the answer would have to be locked, or lie in `porthos-results`, for a yes and a no alike. `pave` and `pave-approval` would have to read it there.
+- [A "ready" is a public signature, and what stands in staging is public too] → Whoever takes the digest from there sees that a "ready" is missing. A "ready" also names the run that made it. So when a run began right after the change and ended well, and no "ready" names it, they can guess that Porthos said no to this image. They never see what it found. To hide that as well, the answer would have to be locked, or lie in `security-porthos-results`, for a yes and a no alike. `platform-pave` and `pave-approval` would have to read it there.
 - [Strangers can look at our public images too] → 14 days are the limit and not the plan. `upkeep` starts in the same hour.
 - [The pull request with the fix shows that there was a flaw] → The fix is public by then. Its text says what moves, and not how to attack.
 - [The scanner takes a Go package without a version for older than everything, and names flaws from years ago] → In images of others, a fix from before the day of that commit does not count. When it is missing on a side branch, we miss the flaw there.
@@ -61,7 +61,7 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 - [A file in an image of others takes over the machine that it shares] → Then up to 14 answers can be wrong. They are locked one by one, they hold no release up, and the next round makes them anew.
 - [A key in `node_modules` stops nothing] → Packages of others bring keys for their own tests, and no exception helps against a key. Security hears of each one, once for each package.
 - [The App still has a private key] → GitHub trusts `look.yml` without it, but whoever has the key can write findings and take a "ready" away. An owner deletes it at GitHub. It can't sign a "ready".
-- [On GitHub's free plan `porthos-results` has no rules] → Porthos writes each finding anew at every look, from what it sees. Only the line of an exception stays.
+- [On GitHub's free plan `security-porthos-results` has no rules] → Porthos writes each finding anew at every look, from what it sees. Only the line of an exception stays.
 
 ## Tried on 25 December 2026, at GitHub
 
@@ -77,9 +77,9 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 
 - A look for mistakes in our own code, and how many of its findings are wrong.
 - An exception that Pave names in its ask, with the file from Security. Our tests play it.
-- An image that was built under the new name of a repository. No repository has a new name yet. The twelve images of apps that ran on 25 December were found and proven with a list in which all six repositories have one, which is the minute before GitHub knows it.
+- An image from before the new name of its repository, looked at after it. The twelve images of apps that ran on 25 December were found and proven with a list in which all six repositories have one, which is the minute before GitHub knows it. Six that were built under a new name were looked at that day, one of each app.
 - The two people who sign in Porthos' place.
 
 ## Open Questions
 
-- Do findings stay in `porthos-results`, or move to GitHub's own Security tab? The start does not wait for the answer.
+- Do findings stay in `security-porthos-results`, or move to GitHub's own Security tab? The start does not wait for the answer.

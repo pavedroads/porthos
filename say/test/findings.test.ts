@@ -75,7 +75,7 @@ test("A key in an old commit", async () => {
 });
 
 /** `org` after the repository of `payments` got its new name. */
-const renamed = lists({ homes: new Map([...homes, ["payments", { repository: "app-api-payments", was: "payments" }]]) });
+const renamed = lists({ homes: new Map([...homes, ["payments", { repository: "product-api-payments" }]]) });
 const bookOf = (world: World) => readSaid(world.github.issues.find(one => one.title === SAID)!.body);
 
 test("A key that was found under the old name", async () => {
@@ -86,12 +86,27 @@ test("A key that was found under the old name", async () => {
   one!.labels.push({ name: CHANGED }); // somebody from Security has seen that the old key is refused
   await look("2026-12-21", "payments");
   world.lists = renamed;
-  await look("2026-12-22", "app-api-payments");
+  await look("2026-12-22", "product-api-payments");
   assert.equal(world.github.issues.length, all, "nothing is written a second time");
   assert.deepEqual([one!.state, two!.state], ["closed", "open"], "and the label counts as before");
-  assert.equal(two!.title, "A key in the repository app-api-payments: github-pat");
-  assert.deepEqual([readFinding(two!.body)!.key, readFinding(two!.body)!.first], ["key code/app-api-payments github-pat bbbbbbbb", "2026-12-20"]);
-  assert.deepEqual(Object.keys(bookOf(world)).sort(), ["code/app-api-payments", "code/refunds", "payments@bbbbbbbbbbbb"], "one line, under the new name");
+  assert.equal(two!.title, "A key in the repository product-api-payments: github-pat");
+  assert.deepEqual([readFinding(two!.body)!.key, readFinding(two!.body)!.first], ["key code/product-api-payments github-pat bbbbbbbb", "2026-12-20"]);
+  assert.deepEqual(Object.keys(bookOf(world)).sort(), ["code/product-api-payments", "code/refunds", "payments@bbbbbbbbbbbb"], "one line, under the new name");
+});
+
+test("a key that was found under each older name in turn stays one finding", async () => {
+  const world = new World(), found = { ...key("github-pat", "settings.env:1", "bbbbbbbb"), commit: "2".repeat(40) };
+  const look = (day: string, name: string) => world.say([answer("payments", images[1]!)], day, { whole: true, code: code({ name, keys: [found] }) });
+  await look("2026-12-20", "payments");
+  const all = world.github.issues.length;
+  world.lists = lists({ homes: new Map([...homes, ["payments", { repository: "app-api-payments" }]]) });
+  await look("2026-12-21", "app-api-payments");
+  assert.equal(world.findings()[0]!.title, "A key in the repository app-api-payments: github-pat");
+  world.lists = renamed;
+  await look("2026-12-22", "app-api-payments"); // the minute before GitHub knows the newest name
+  await look("2026-12-23", "product-api-payments");
+  assert.deepEqual([world.github.issues.length, world.findings().map(one => one.title)], [all, ["A key in the repository product-api-payments: github-pat"]]);
+  assert.deepEqual(Object.keys(bookOf(world)).sort(), ["code/product-api-payments", "payments@bbbbbbbbbbbb"]);
 });
 
 test("a repository that gets its new name while a round is under way is one repository all the same", async () => {
@@ -99,36 +114,36 @@ test("a repository that gets its new name while a round is under way is one repo
   const look = (day: string, name: string) => world.say([answer("payments", images[1]!)], day, { whole: true, code: code({ name, keys: [found] }) });
   await look("2026-12-20", "payments");
   const all = world.github.issues.length;
-  await look("2026-12-21", "app-api-payments"); // GitHub was faster than the list that this run read
+  await look("2026-12-21", "product-api-payments"); // GitHub was faster than the list that this run read
   world.lists = renamed;
   await look("2026-12-22", "payments");         // the list was faster than GitHub
   assert.equal(world.github.issues.length, all);
-  assert.deepEqual(Object.keys(bookOf(world)).sort(), ["code/app-api-payments", "payments@bbbbbbbbbbbb"]);
+  assert.deepEqual(Object.keys(bookOf(world)).sort(), ["code/product-api-payments", "payments@bbbbbbbbbbbb"]);
   // A round in which nobody looks at the code still knows which repositories there are, and so does a look at one image.
   await world.say([answer("payments", images[1]!)], "2026-12-23", { whole: true, code: "missing" });
-  assert.deepEqual(bookOf(world)["code/app-api-payments"]!.answer, "not-looked");
-  assert.match(world.findings().find(one => one.title === "Porthos could not look for keys everywhere")!.body, /`code\/app-api-payments` \| not looked at \|/);
+  assert.deepEqual(bookOf(world)["code/product-api-payments"]!.answer, "not-looked");
+  assert.match(world.findings().find(one => one.title === "Porthos could not look for keys everywhere")!.body, /`code\/product-api-payments` \| not looked at \|/);
 });
 
 test("A second repository of the same app", async () => {
-  const names = ["app-api-payments", "app-web-payments", "payments"], found = Object.fromEntries(names.map((name, n) => [name, { ...key("github-pat", "settings.env:1", `${n}`.repeat(8)), commit: `${n}`.repeat(40) }]));
+  const names = ["product-api-payments", "product-web-payments", "payments"], found = Object.fromEntries(names.map((name, n) => [name, { ...key("github-pat", "settings.env:1", `${n}`.repeat(8)), commit: `${n}`.repeat(40) }]));
   const look = (world: World, day: string, there: string[], blind?: string) => world.say([answer("payments", images[1]!)], day, { whole: true, code: code(...there.map(name => ({ name, looked: name !== blind, keys: name === blind ? [] : [found[name]!] }))) });
   const titles = (world: World) => world.findings().map(one => one.title).sort(), all = names.map(name => `A key in the repository ${name}: github-pat`);
   const early = new World(); // the repository of `payments` has its first name, and somebody makes one that looks like its next one
-  await look(early, "2026-12-20", ["app-web-payments", "payments"]);
-  assert.deepEqual(titles(early), all.slice(1));
+  await look(early, "2026-12-20", ["product-web-payments", "payments"]);
+  assert.deepEqual(titles(early), all.slice(1).sort());
   early.lists = renamed;
-  await look(early, "2026-12-21", ["app-web-payments", "payments"]); // the minute before GitHub knows the new name
+  await look(early, "2026-12-21", ["product-web-payments", "payments"]); // the minute before GitHub knows the new name
   assert.deepEqual(titles(early), all.slice(0, 2), "the old name gets the new one, and the other keeps its own");
 
   const world = new World();
-  await world.say([answer("payments", images[1]!)], "2026-12-21", { whole: true, code: code({ name: "payments", keys: [found["app-api-payments"]!] }) });
+  await world.say([answer("payments", images[1]!)], "2026-12-21", { whole: true, code: code({ name: "payments", keys: [found["product-api-payments"]!] }) });
   world.lists = renamed;
   await look(world, "2026-12-22", names); // on the day of the new name somebody makes two more, one of them with the old name
-  assert.deepEqual(titles(world), all, "each key stands with the repository in which it lies");
+  assert.deepEqual(titles(world), all.sort(), "each key stands with the repository in which it lies");
   const count = world.github.issues.length;
   await look(world, "2026-12-23", names, "payments");
-  assert.deepEqual(["code/app-api-payments", "code/payments"].map(place => bookOf(world)[place]!.answer), ["looked", "not-looked"], "a good look at the one says nothing about the other");
+  assert.deepEqual(["code/product-api-payments", "code/payments"].map(place => bookOf(world)[place]!.answer), ["looked", "not-looked"], "a good look at the one says nothing about the other");
   await world.say([answer("payments", images[2]!)], "2026-12-23"); // Pave asks about one image, and all findings are written once more
   await look(world, "2026-12-24", names);
   assert.deepEqual([titles(world), world.github.issues.length], [all, count + 1], "and it stays so from round to round, with one more for the day on which nobody could look");
@@ -140,7 +155,7 @@ test("an answer about an image counts on when the repository of its app gets a n
   await world.say([old], "2026-12-24");
   const before = bookOf(world), all = world.github.issues.length;
   world.lists = renamed;
-  await world.say([answer("payments", images[2]!, { under: "app-api-payments" })]);
+  await world.say([answer("payments", images[2]!, { under: "product-api-payments" })]);
   assert.deepEqual({ ...bookOf(world), ["payments@cccccccccccc"]: undefined }, { ...before, ["payments@cccccccccccc"]: undefined }, "what Porthos said last about the other two stands there word for word");
   assert.equal(world.signatures.size, 2, "and the ready from before is still there");
   await world.say([{ ...old, under: "payments" }]);

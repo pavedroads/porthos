@@ -102,6 +102,6 @@ test("one job hands over many answers, and one that is broken spoils no other", 
   assert.deepEqual(read(Buffer.concat([locked[0]!, Buffer.alloc(LENGTH), locked[2]!])), [1, "broken", 1]);
   assert.deepEqual(read(Buffer.concat([locked[1]!, locked[0]!, locked[2]!])), ["broken", "broken", 1], "no answer counts for another image");
   assert.deepEqual([read(locked[0]!), read()], [[1, "broken", "broken"], ["broken", "broken", "broken"]], "what is missing was not looked at");
-  const homes = new Map([["loyalty", { repository: "app-web-loyalty", unclear: "has two repositories" }]]), two = Object.assign([], { 5: { ...images[0]!, name: "loyalty" }, 6: images[1] }) as Asked[];
+  const homes = new Map([["loyalty", { repository: "product-web-loyalty", unclear: "has two repositories" }]]), two = Object.assign([], { 5: { ...images[0]!, name: "loyalty" }, 6: images[1] }) as Asked[];
   assert.deepEqual(answersIn(Buffer.concat(locked), [5, 6], two, homes, open, "77", between).map(one => one.why), ["broken", null], "an app that is unclear in `org` stops only itself");
 });

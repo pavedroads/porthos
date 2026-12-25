@@ -1,4 +1,4 @@
-// The first job alone, for whoever brings in a new image, such as `images`: does it have a serious flaw that the one before did not have, or a key?
+// The first job alone, for whoever brings in a new image, such as `platform-images`: does it have a serious flaw that the one before did not have, or a key?
 // node look/alone.ts <image> [<the one before>]     both as registry/name@sha256:…
 // It needs Docker and nothing else: no right, no sign-in, no package. It signs nothing. What it says about an image that we don't run yet may be public.
 // Ends with 0 when nothing speaks against it, with 1 when something does, and with 2 when it could not look.

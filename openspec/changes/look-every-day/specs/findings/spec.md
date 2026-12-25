@@ -17,12 +17,12 @@ When a repository gets a new name, all that Porthos has written down about it SH
 
 #### Scenario: A key that was found under the old name
 - **GIVEN** Porthos found a key in the history of `payments`, and Security has seen that the old one is refused
-- **WHEN** the repository is called `app-api-payments`, and the next round finds the same key there
+- **WHEN** the repository is called `product-api-payments`, and the next round finds the same key there
 - **THEN** it is the same finding, and it stays closed
 
 #### Scenario: A second repository of the same app
-- **GIVEN** the repository of `payments` is called `app-api-payments` now
-- **WHEN** somebody makes a new repository `payments`, or one called `app-web-payments`, and a key lies there
+- **GIVEN** the repository of `payments` is called `product-api-payments` now
+- **WHEN** somebody makes a new repository `payments`, or one called `product-web-payments`, and a key lies there
 - **THEN** it is a finding of its own, and it names the repository in which the key lies
 
 ### Requirement: An image that others made has one entry
@@ -33,7 +33,7 @@ For an image that others made, Porthos SHALL keep one entry for all its flaws, b
 - **THEN** Platform has one entry, and it closes after the round that finds none of them in the next version
 
 ### Requirement: Findings are private
-Findings SHALL be kept in `porthos-results`, the one private repository, which only Security, Pave and `pave-approval` can read. Both programs SHALL believe only what Porthos wrote there. A team SHALL see what concerns its own apps in the portal, after signing in. No board, issue, check or run that strangers can read SHALL say that a flaw is open.
+Findings SHALL be kept in `security-porthos-results`, the one private repository, which only Security, Pave and `pave-approval` can read. Both programs SHALL believe only what Porthos wrote there. A team SHALL see what concerns its own apps in the portal, after signing in. No board, issue, check or run that strangers can read SHALL say that a flaw is open.
 
 #### Scenario: Ines looks at the findings
 - **WHEN** Ines opens the Security tab of `merchant-app`
@@ -47,14 +47,14 @@ A serious flaw SHALL have the 14 days of rule SEC-04, from the day a fix is know
 - **THEN** from the next look on nothing new goes live with it, and Security is called to decide: go on, pause or block
 
 ### Requirement: Whoever can mend it hears of it once
-A finding SHALL go to whoever can mend it: Platform for a base, the team for a package or a line of its own. A serious flaw with a fix SHALL start `upkeep` at once (`agents/upkeep`). The teams read about it in the morning, and nobody SHALL be woken, unless attackers already use the flaw.
+A finding SHALL go to whoever can mend it: Platform for a base, the team for a package or a line of its own. A serious flaw with a fix SHALL start `upkeep` at once (`platform-agents/upkeep`). The teams read about it in the morning, and nobody SHALL be woken, unless attackers already use the flaw.
 
 #### Scenario: Before nine
 - **WHEN** Sofia starts work at nine, after that flaw in Debian
 - **THEN** one message is waiting: what was found, what `upkeep` did, and what is left
 
 ### Requirement: It closes by itself
-A flaw's finding SHALL close when nothing that runs has it any more, and in no other way: what somebody closed or changed by hand is right again after the next look. When a flaw does not concern an app, an exception gives time (`guardrails/exceptions`).
+A flaw's finding SHALL close when nothing that runs has it any more, and in no other way: what somebody closed or changed by hand is right again after the next look. When a flaw does not concern an app, an exception gives time (`security-guardrails/exceptions`).
 
 #### Scenario: Half past three
 - **WHEN** `ledger` goes live at 15:30, as the last of the five

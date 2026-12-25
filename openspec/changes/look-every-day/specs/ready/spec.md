@@ -6,7 +6,7 @@
 ## ADDED Requirements
 
 ### Requirement: Ready is for one image and 48 hours
-After a look that found nothing against a release, Porthos SHALL sign "ready" for this one image, for 48 hours from the look. It SHALL not sign when a flaw is past its limit (`porthos/findings`), a key is inside, the base has ended or left the list, or Security blocked the image, its base or the version of its build (`guardrails/rules`). An open exception counts, for its own finding only. A flaw with days left stops nothing.
+After a look that found nothing against a release, Porthos SHALL sign "ready" for this one image, for 48 hours from the look. It SHALL not sign when a flaw is past its limit (`security-porthos/findings`), a key is inside, the base has ended or left the list, or Security blocked the image, its base or the version of its build (`security-guardrails/rules`). An open exception counts, for its own finding only. A flaw with days left stops nothing.
 
 #### Scenario: Nine days left
 - **GIVEN** a serious flaw in `payouts` has had a fix for 5 days
@@ -17,8 +17,8 @@ After a look that found nothing against a release, Porthos SHALL sign "ready" fo
 The signature SHALL name the image by the place where it lies at GitHub, because whoever checks it looks there.
 
 #### Scenario: Where the image lies
-- **WHEN** Porthos signs for an image that was built in `app-api-payments`
-- **THEN** the signature names it `ghcr.io/pavedroads/app-api-payments`, and what Porthos writes down names the app, `payments`
+- **WHEN** Porthos signs for an image that was built in `product-api-payments`
+- **THEN** the signature names it `ghcr.io/pavedroads/product-api-payments`, and what Porthos writes down names the app, `payments`
 
 ### Requirement: Signed only when Pave asks
 Porthos SHALL sign only when Pave asks about one image. The daily look SHALL sign nothing: its answer stands on the app's page, "ready, looked at 06:00", behind the sign-in. So a missing signature does not tell a stranger why it is missing.
@@ -40,7 +40,7 @@ Nobody SHALL be able to make a "ready" last longer: after 48 hours Porthos looks
 - **THEN** a yes at nine gives no permit, and the page says why
 
 ### Requirement: Two people sign when Porthos can't answer
-When an image has had its 30 minutes in staging and Porthos has still not answered, two named people SHALL be able to sign for it in its place, one of them from Security, on the page of `guardrails/approval`. When Porthos is back, it SHALL look at that image first. When staging is down, the same two can sign for the 30 minutes.
+When an image has had its 30 minutes in staging and Porthos has still not answered, two named people SHALL be able to sign for it in its place, one of them from Security, on the page of `security-guardrails/approval`. When Porthos is back, it SHALL look at that image first. When staging is down, the same two can sign for the 30 minutes.
 
 #### Scenario: A fix that can't wait
 - **GIVEN** `payments` needs a fix tonight, and Porthos has not answered since noon
@@ -49,7 +49,7 @@ When an image has had its 30 minutes in staging and Porthos has still not answer
 
 #### Scenario: Porthos has said no
 - **WHEN** a flaw in `payouts` is past its limit, and Daniel and Tom want to sign in Porthos' place
-- **THEN** it is refused, because there is an answer. Only an exception helps (`guardrails/exceptions`)
+- **THEN** it is refused, because there is an answer. Only an exception helps (`security-guardrails/exceptions`)
 
 ### Requirement: Only Porthos on main can say it
 A "ready" from Porthos SHALL count only when the one workflow of this repository signed it, on `main`.

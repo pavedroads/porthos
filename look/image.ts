@@ -14,7 +14,7 @@ type Part = { mediaType: string; digest: string; size: number; platform?: { os?:
 /** `layers` are the unpacked ones, from the lowest to the highest, as the scanners name them. `files` are the same ones as they lie in the folder. */
 export type Brought = { layers: string[]; files: string[]; config: Record<string, unknown> };
 
-/** `repository` is the path in the registry, such as pavedroads/app-api-payments. */
+/** `repository` is the path in the registry, such as pavedroads/product-api-payments. */
 export async function bring(repository: string, digest: string, folder: string, registry = "https://ghcr.io"): Promise<Brought> {
   const from = new Source(registry, repository);
   const top = await from.document(digest);

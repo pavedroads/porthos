@@ -3,8 +3,8 @@ export const ORGANISATION = "pavedroads";
 /** The number of our organisation at GitHub. A name can change hands, a number can't. */
 export const NUMBER = "372887418";
 export const REGISTRY = "ghcr.io/pavedroads";
-export const HERE = "pavedroads/porthos";
-export const RESULTS = "pavedroads/porthos-results";
+export const HERE = "pavedroads/security-porthos";
+export const RESULTS = "pavedroads/security-porthos-results";
 /** What Porthos signs in as, and the only one whose findings count. */
 export const US = "pavedroads-porthos[bot]";
 /** The only one who may start a look. */

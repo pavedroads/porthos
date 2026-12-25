@@ -1,4 +1,4 @@
-// The second job: takes the short answers, writes down what they mean in porthos-results, and signs "ready" when Pave asked and nothing stands against it.
+// The second job: takes the short answers, writes down what they mean in security-porthos-results, and signs "ready" when Pave asked and nothing stands against it.
 // Here is the only right to write and to sign. So nothing runs here that somebody else wrote, and nothing of an image comes here but the short answer.
 // node say/say.ts key   makes the lock for this run. What it opens with stays on this machine.
 // node say/say.ts       waits for the answers. AT is the moment at which this run began. When everything was asked for, LIST holds the images that ran then, and NUMBERS which job looks at which.
@@ -145,7 +145,7 @@ if (import.meta.main && process.argv[2] === "key") {
   writeFileSync("work/key/key", lock);
 } else if (import.meta.main) {
   const began = process.env["AT"] ?? "", payload = readEvent(), one = oneImage(payload), images = one ? [one] : JSON.parse(process.env["LIST"] || "[]") as Asked[];
-  const open = readFileSync(join(process.env["RUNNER_TEMP"]!, "open"), "utf8"), lists = readLists("guardrails", "images", "org"), api = caller(process.env["GH_TOKEN"]!);
+  const open = readFileSync(join(process.env["RUNNER_TEMP"]!, "open"), "utf8"), lists = readLists("security-guardrails", "platform-images", "org"), api = caller(process.env["GH_TOKEN"]!);
   console.log("Waiting for the answer of the job that opens the image.");
   const answers: Answer[] = [], end = Date.now() + (one ? 45 : 75) * 60_000; // one end for all: an answer that never comes must not use up the time of the others
   for (const job of one ? ["0"] : JSON.parse(process.env["NUMBERS"] || "[]") as string[]) {

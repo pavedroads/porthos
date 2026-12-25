@@ -63,7 +63,7 @@ test("an image that lies under another name is one thing, and a registry that do
   });
   await new Promise<void>(done => { strict.listen(0, "127.0.0.1", done); });
   t.after(() => strict.close());
-  const ask = (): Promise<unknown> => manifestOf("pavedroads/app-api-refunds", image, `http://127.0.0.1:${(strict.address() as AddressInfo).port}`);
+  const ask = (): Promise<unknown> => manifestOf("pavedroads/product-api-refunds", image, `http://127.0.0.1:${(strict.address() as AddressInfo).port}`);
   assert.equal(await ask(), undefined, "the registry gives no pass for a name that nobody has");
   for (pass of [429, 500, 503]) await assert.rejects(ask(), new RegExp(`answers ${pass}`), "this says nothing about the image");
   await assert.rejects(manifestOf("pavedroads/refunds", image, "http://127.0.0.1:1"));
