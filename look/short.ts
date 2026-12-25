@@ -1,6 +1,7 @@
 // Makes the short answer out of the two long reports. Whatever a report says that does not fit our form is cut to it, because an image can carry any name.
 import { createHash } from "node:crypto";
 import type { Flaw, Key, Why } from "../shared/answer.ts";
+import { nextOf } from "../shared/versions.ts";
 
 export const MOST_FLAWS = 400, MOST_KEYS = 100, OLDEST_LIST = 48 * 3_600_000;
 
@@ -35,7 +36,7 @@ export function flawsIn(report: FlawReport, base: Set<string>, attacked: Set<str
     const name = cut(artifact.upstreams?.find(one => one.name)?.name ?? artifact.name, 120), key = `${id} ${name}`;
     const score = Math.max(0, ...[about, ...(related ?? [])].flatMap(one => (one.cvss ?? []).map(each => each.metrics?.baseScore ?? 0)));
     const word = (about.severity ?? "").toLowerCase();
-    const has = artifact.version, versions = about.fix?.state === "fixed" ? about.fix.versions ?? [] : [], major = has.split(/[.:-]/)[0];
+    const has = artifact.version, versions = about.fix?.state === "fixed" ? about.fix.versions ?? [] : [];
     const flaw: Flaw = {
       id: /^[A-Z][A-Za-z0-9-]{4,39}$/.test(id) ? id : "UNKNOWN",
       package: name,
@@ -43,7 +44,7 @@ export function flawsIn(report: FlawReport, base: Set<string>, attacked: Set<str
       in: (artifact.locations ?? []).some(at => at.layerID !== undefined && base.has(at.layerID)) ? "base" : "app",
       serious: ["critical", "high"].includes(word) || (["", "unknown"].includes(word) && score >= 7),
       attacked: (about.knownExploited ?? []).length > 0 || numbers.some(one => attacked.has(one)),
-      fix: versions.length > 0 ? cut(versions.find(one => one.split(/[.:-]/)[0] === major) ?? versions.at(-1)!, 80) : null,
+      fix: versions.length > 0 ? cut(nextOf(has, versions)!, 80) : null,
       since: versions.length > 0 ? (about.fix?.available ?? []).map(one => day(one.date)).filter(one => one !== null).sort()[0] ?? null : null,
     };
     const before = all.get(key);
@@ -75,3 +76,6 @@ export function printOf(kind: string, letters: Buffer | undefined): string | nul
 
 /** How many packages can be read. None at all means that the scanners don't understand this image, and that is not the same as "clean". */
 export const packagesIn = (report: KeyReport): number => (report.Results ?? []).reduce((sum, one) => sum + (one.Packages ?? []).length, 0);
+/** The same for an image that others made, out of the list of parts that the scanner for flaws writes. A single file is no package. */
+export type PartReport = { components?: { type?: string }[] };
+export const partsIn = (report: PartReport): number => (report.components ?? []).filter(one => one.type !== "file").length;

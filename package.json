@@ -13,7 +13,7 @@
     "types": "tsc --noEmit"
   },
   "devDependencies": {
-    "@pavedroads/specs": "github:pavedroads/specs#6002f9cd86cda0d774ee09d84dd9e7fa80fd51fa",
+    "@pavedroads/specs": "github:pavedroads/specs#de322c8b998b7942010a5f077e1bf5cbda3207b5",
     "@types/node": "26.6.12",
     "typescript": "7.1.2"
   }

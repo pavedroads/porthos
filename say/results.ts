@@ -1,11 +1,12 @@
 // porthos-results, the one private repository: a finding is an issue there, and one more issue says what Porthos said last about each image.
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
+import { HANDBOOK } from "../shared/handbook.ts";
 import { RESULTS, US } from "../shared/names.ts";
 import { type Finding, type Issue, bodyOf, isOver, labelsOf, readFinding, titleOf } from "./findings.ts";
 import type { Call } from "./github.ts";
 
-/** What Porthos said last about one image. `ready` is the number of the signature at GitHub, so that it can be taken back. A repository has a line too, code/<name>: "looked" or "not-looked", without an image. */
+/** What Porthos said last about one image. `ready` is the number of the signature at GitHub, so that it can be taken back. A repository has a line too, code/<name>: "looked" or "not-looked", without an image. An image that others made has the same two words. */
 export type Said = { image: string; answer: "ready" | "holds" | "not-looked" | "looked"; why: string | null; looked: string; until: string | null; ready: number | null };
 export type Book = { findings: Map<string, { issue?: Issue; finding: Finding }>; said: Record<string, Said>; saidIn: Issue | undefined };
 
@@ -20,6 +21,8 @@ export class Results {
   readonly wait: number;
   /** Whose pen it is: the number of this run. */
   readonly run: string;
+  /** Where the pages of the handbook open today. */
+  handbook = HANDBOOK;
   /** Since when we have the pen, or when we said last that we still need it. */
   held = 0;
   constructor(call: Call, at = RESULTS, by = US, wait = 3_000, run = process.env["GITHUB_RUN_ID"] ?? randomUUID()) { this.call = call; this.at = `/repos/${at}`; this.by = by; this.wait = wait; this.run = run; }
@@ -103,7 +106,7 @@ export class Results {
   /** Writes a finding: a new issue, or the one that is there. Whatever somebody changed by hand is right again afterwards. */
   async write(finding: Finding, issue?: Issue): Promise<void> {
     await this.keep();
-    const labels = labelsOf(finding, issue?.labels), body = bodyOf(finding), title = titleOf(finding), open = !isOver(finding, issue?.labels ?? []);
+    const labels = labelsOf(finding, issue?.labels), body = bodyOf(finding, this.handbook), title = titleOf(finding), open = !isOver(finding, issue?.labels ?? []);
     if (!issue) {
       if (open) await this.ask("POST", "/issues", { title, body, labels });
       return;

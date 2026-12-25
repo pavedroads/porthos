@@ -12,6 +12,12 @@ test("an answer in the right form is taken", () => {
   assert.deepEqual(read({}), answer);
 });
 
+test("an image that others made is named with its registry, and nothing else is a name", () => {
+  const about = (name: string) => readAnswer(JSON.stringify({ ...answer, name, build: null, base: null, keys: [] }), { name, image }, between).name;
+  for (const name of ["quay.io/keycloak/keycloak:26.8.4", "docker.io/library/busybox:1.37.0", "ghcr.io/project-zot/zot-minimal-linux-amd64", "images/nats", "refunds"]) assert.equal(about(name), name);
+  for (const name of ["quay.io/a b", "quay.io/a`b", "quay.io/a](https://example.com)", "Quay.io/a", "quay.io/", "quay.io/a:1:2", "a/b/c"]) assert.throws(() => about(name), /wrong form/, name);
+});
+
 test("An image that attacks the scanner", () => {
   assert.throws(() => read({ flaws: Array(401).fill(flaw) }), /too many lines/, "an answer that is too long");
   assert.throws(() => read({ sign: "this one too" }), /a field too many/, "an answer with a field too many");
