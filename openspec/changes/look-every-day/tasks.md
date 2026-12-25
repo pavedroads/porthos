@@ -29,7 +29,7 @@
 - [ ] 2.9 Let another repository use the first job alone, as `images/copies` needs it. See in a test repository that it finds the flaw in a base there, with no right to write or sign.
   - `look/alone.ts` is there and was tried from a desktop. Open: the run of `images` that uses it.
 - [ ] 2.10 Look at what others made. See one entry for each image that has a flaw with a mend, none for the others, and that an image that nobody can read is told. Read five entries against what their makers say. Count that the clusters run nothing that is not on the list.
-  - Seen on a desktop, with the programs of `main` and everything that the jobs hand to each other: all 56 images were opened, and the one that nobody can read was told. Five entries were held against the lists of their makers, and the versions are right. Whatever ran in the clusters on 25 December was on the list. Open: a round at GitHub. The first one with these images is that of 26 December.
+  - Seen on a desktop, with the programs of `main` and everything that the jobs hand to each other: each of the 56 images was looked at, or told as not looked at. The versions in some of the entries were held against the lists of their makers, and they are right. Whatever ran in the clusters on 25 December was on the list. At GitHub the look at one image, as Pave asks for it, was seen with the same programs. Open: a whole round there. The first one with these images is that of 26 December.
 
 ## 3. Ready
 
