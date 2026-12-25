@@ -17,7 +17,7 @@ Pave starts [`look.yml`](.github/workflows/look.yml) with `{app, image}`. Everyb
 
 Every day Pave starts it with nothing, and then Porthos looks at everything that runs, at every image that we may build on, and for keys in all our repositories with their whole history. That round signs nothing. It takes a "ready" back when something stands against it now, and it closes the findings that nothing has any more. If Pave is down, GitHub's clock starts it.
 
-What a stranger can still see: a "ready" is a public signature, and what stands in staging is public too. So whoever takes the digest from there sees whether it has a "ready". If it has none, they can't see why: nobody asked, Porthos did not answer, or it found something. They never see what.
+What a stranger can still see: a "ready" is a public signature that names its run, and what stands in staging is public too. So whoever takes the digest from there sees whether it has a "ready". If it has none, although a run that began right after it has ended well, they can guess that Porthos said no. The run itself does not tell them, and they never see what Porthos found.
 
 ## What stops a "ready"
 

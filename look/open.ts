@@ -3,7 +3,8 @@
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 
-/** Both scanners by digest. Grype knows flaws, when a fix came, and what attackers use. Trivy knows what keys look like. */
+/** Both scanners by digest. Grype knows flaws, when a fix came, and what attackers use. Trivy knows what keys look like.
+ *  Before you move one, check who signed it. Trivy signs its image. Grype signs only the list of checksums of its release, so compare the program in the image with the one there. */
 export const GRYPE = "ghcr.io/anchore/grype@sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77"; // 0.124.0
 export const TRIVY = "ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"; // 0.77.0
 
