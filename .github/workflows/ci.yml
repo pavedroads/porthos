@@ -1,24 +1,19 @@
+# The build that all our tools share. It checks this repository, runs our tests, and keeps the draft of the next version.
 name: ci
 on:
   pull_request:
   push: {branches: [main]}
+  repository_dispatch: {types: [release]} # Pave starts the build after somebody said yes to a version
+  workflow_dispatch: # for a day without Pave, and for the first version
 
 permissions: {}
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
-  tests:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    permissions: {contents: read}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: {node-version: 26.15.1, package-manager-cache: false}
-      - run: npm ci --ignore-scripts
-      - run: npm run types
-      - run: npm test
+  tool:
+    uses: pavedroads/workflows/.github/workflows/tool.yml@v1.0.0
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
