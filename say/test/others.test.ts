@@ -52,16 +52,16 @@ test("an entry closes when the image is gone, and stays when nobody could look",
 });
 
 test("An image that nobody can read", async () => {
-  const world = new World(), pause = (why: "cannot-read" | null) => others("docker.io/rancher/mirrored-pause:3.6", digest("a"), [], { state: why ? "not-looked" : "looked", why });
+  const world = new World(), pause = (why: "cannot-read" | null) => others("cr.example.dev/platform/empty:3.6", digest("a"), [], { state: why ? "not-looked" : "looked", why });
   await world.say([pause("cannot-read"), others(`${cilium}:v1`, digest("b"))], "2026-12-25", whole);
   const [entry, ...more] = world.findings();
   assert.equal(more.length, 0);
   assert.equal(entry!.title, "Porthos could not look at every image that others made");
   assert.match(entry!.body, /^That is not the same as "nothing found"/);
-  assert.match(entry!.body, /\| `docker\.io\/rancher\/mirrored-pause:3\.6@a{12}` \| The scanner knows nothing of what is inside\. \|/);
+  assert.match(entry!.body, /\| `cr\.example\.dev\/platform\/empty:3\.6@a{12}` \| The scanner knows nothing of what is inside\. \|/);
   assert.ok(!entry!.body.includes("cilium"));
   assert.equal(labels(entry!), "finding,platform");
-  assert.match(world.github.issues.find(one => one.title === "What Porthos said last")!.body, /mirrored-pause:3\.6@a{12}` \| \*\*not looked\*\* \(cannot-read\)/);
+  assert.match(world.github.issues.find(one => one.title === "What Porthos said last")!.body, /empty:3\.6@a{12}` \| \*\*not looked\*\* \(cannot-read\)/);
   await world.say([pause(null)], "2026-12-26", whole);
   assert.equal(world.findings().length, 0, "the next round could look, so it closes");
 });
