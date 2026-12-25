@@ -30,7 +30,7 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 
 **Serious and attacked are not our opinion.** Serious: whoever makes the package says so. When they say nothing, 7.0 or more of 10 on the public scale (CVSS). Attacked: it is on the public list of flaws in use that the American agency CISA keeps. Security can add one, never take one off.
 
-**Keys are looked for in what is new.** The first round reads the whole history of each repository. After that it reads only new commits, on every branch.
+**Keys are looked for in the whole history, every day.** All branches and pull requests of a repository take about a second (tried on 19 of ours), so nobody has to remember how far the last round came.
 
 ## Risks / Trade-offs
 
@@ -40,14 +40,19 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 - [The pull request with the fix shows that there was a flaw] → The fix is public by then. Its text says what moves, and not how to attack.
 - [On GitHub's free plan `porthos-results` has no rules] → Porthos writes each finding anew at every look, from what it sees. Only the line of an exception stays.
 
+## Tried on 25 December 2026, at GitHub
+
+- The App `pave` starts the run, and the run is the App `porthos` without a key. A look takes 5 to 8 minutes, depending on how long GitHub lets a job wait. Everything that ran (16 images, 19 repositories) took 12 minutes.
+- The second job signs, and `gh attestation verify` accepts only this workflow on `main`.
+- A signature is taken back by its number. The build record of the same image stays. Whoever asks with a sign-in sees it at once, everybody else within a minute, because GitHub keeps public answers for 60 seconds.
+- GitHub's list of issues shows a new issue about 5 seconds late. So we ask for the numbers that it leaves out, and no finding is written twice.
+- A shell in the scanner's container can call nobody, finds no sign-in and writes nowhere.
+
 ## Not tried yet
 
-- A run that the App `pave` has started, and that signs in without a key.
-- How long one image takes, and all of them in one morning.
-- Signing from the second job, and a check that accepts this one signer only.
-- Taking one signature back, and how soon `pave-approval` sees that.
-- A container without a network on GitHub's machine.
 - A look for mistakes in our own code, and how many of its findings are wrong.
+- An exception that Pave names in its ask, with the file from Security. Our tests play it.
+- The two people who sign in Porthos' place.
 
 ## Open Questions
 

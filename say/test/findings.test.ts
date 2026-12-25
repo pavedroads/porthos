@@ -38,6 +38,15 @@ test("an image that runs no more leaves the finding with the daily round", async
   assert.deepEqual([Object.keys(finding.images).sort(), finding.holds], [["payments@bbbbbbbbbbbb", "refunds@aaaaaaaaaaaa"], images.slice(0, 2)]);
 });
 
+test("a look that Pave asked for while the round was under way is not forgotten by the round", async () => {
+  const world = new World(), late = { flaws: [flaw({ since: "2026-11-01" })] };
+  await world.say([answer("payouts", digest("9"), late)]); // looked at 06:00. The round knows only what ran at 05:00
+  await world.say([answer("refunds", images[0]!)], undefined, { whole: true });
+  assert.deepEqual(readFinding(world.findings()[0]!.body)!.holds, [digest("9")], "it still says no");
+  await world.say([answer("refunds", images[0]!)], "2026-12-26", { whole: true });
+  assert.equal(world.findings().length, 0, "the next morning it runs no more");
+});
+
 test("what somebody closed or changed by hand is right again after the next look", async () => {
   const world = new World();
   await world.say(five({ since: "2026-11-01" }), "2026-12-24", { whole: true });

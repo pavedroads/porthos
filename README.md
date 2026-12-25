@@ -15,7 +15,9 @@ It is for Security, who own it, and for every team that puts something live: wit
 
 Pave starts [`look.yml`](.github/workflows/look.yml) with `{app, image}`. Everybody can read the run, so it looks the same whatever comes out: same steps, same lines, same length of time. The short answer is locked with a key that `say` makes for this one run. The run does not say about which image Pave asked.
 
-What a stranger can still see: a "ready" is public, because it is a signature at GitHub. An image without one was not asked about, was not looked at, is too old, or got a no. They can't see which.
+Every day Pave starts it with nothing, and then Porthos looks at everything that runs, at every image that we may build on, and for keys in all our repositories with their whole history. That round signs nothing. It takes a "ready" back when something stands against it now, and it closes the findings that nothing has any more. If Pave is down, GitHub's clock starts it.
+
+What a stranger can still see: a "ready" is a public signature, and what stands in staging is public too. So whoever takes the digest from there sees whether it has a "ready". If it has none, they can't see why: nobody asked, Porthos did not answer, or it found something. They never see what.
 
 ## What stops a "ready"
 
@@ -36,6 +38,14 @@ npm test                  # every scenario of the spec that a computer can play
 npm run types
 ```
 
+Look at any public image yourself. It needs no right and no sign-in, and it signs nothing. The list of flaws takes two or three minutes and 4 GB on the disk, and `LOOK_GB` says how much memory the scanner may have:
+
+```bash
+LOOK_GB=3 node look/alone.ts gcr.io/distroless/nodejs26-debian13:nonroot@sha256:1999add58ac3e8267655ac284abb7a518edd4bc39c2d41fa77beb50844421661
+```
+
+It ends with 0 when nothing speaks against the image, with 1 when something does, and with 2 when it could not look. With a second image behind the first one it counts only what the second did not have. That is how a new copy of a base is looked at.
+
 ## For programs that read what Porthos says
 
 **A yes** is a statement of the type `https://pavedroads.dev/evidence/ready/v1`, kept at GitHub with this repository. Only this signer counts:
@@ -50,7 +60,9 @@ Then compare `until` with the clock yourself. Ask with a sign-in: a "ready" that
 
 **A no** is an open issue in `porthos-results`, written by `pavedroads-porthos[bot]`, with the label `holds` and the full digest of the image in its text. An image that has a flaw and may go live all the same is named there without its full digest.
 
-**Both**, and "not looked", stand in the issue "What Porthos said last" (label `answers`). Its last lines are JSON: `{"refunds@9f2c61d4e07b": {"image", "answer": "ready" | "holds" | "not-looked", "why", "looked", "until", "ready"}}`.
+**An exception** for SEC-04 counts for one finding. Pave names it once, in the ask: `{app, image, exception: {record: "E-12", finding: 41}}`, with the number of the issue. Porthos looks whether Security's file is there, writes the exception onto this finding, and never moves it to another.
+
+**Both answers**, and "not looked", stand in the issue "What Porthos said last" (label `answers`). Its last lines are JSON: `{"refunds@9f2c61d4e07b": {"image", "answer": "ready" | "holds" | "not-looked", "why", "looked", "until", "ready"}}`.
 
 ## Where the rest is written
 

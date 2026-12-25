@@ -64,10 +64,13 @@ class Source {
       const answer = await fetch(`${this.registry}/v2/${this.repository}/${path}`, { headers: { accept: [...LISTS, ...IMAGES].join(", "), ...(this.pass ? { authorization: `Bearer ${this.pass}` } : {}) }, signal: AbortSignal.timeout(600_000) });
       if (answer.ok) return answer;
       await answer.arrayBuffer();
-      if (answer.status !== 401 || again) throw new Error(`the registry answers ${answer.status}`);
-      const token = await fetch(`${this.registry}/token?service=ghcr.io&scope=repository:${this.repository}:pull`, { signal: AbortSignal.timeout(30_000) });
+      // The registry says where everybody gets a pass for reading. We send it nothing but the name of the image.
+      const says = answer.headers.get("www-authenticate") ?? "", [where, service] = ["realm", "service"].map(word => says.match(new RegExp(`${word}="([^"]+)"`))?.[1]);
+      if (answer.status !== 401 || again || !where) throw new Error(`the registry answers ${answer.status}`);
+      const token = await fetch(`${where}?${new URLSearchParams({ ...(service ? { service } : {}), scope: `repository:${this.repository}:pull` })}`, { signal: AbortSignal.timeout(30_000) });
       if (!token.ok) throw new Error(`the registry answers ${token.status}`);
-      this.pass = (await token.json() as { token: string }).token;
+      const pass = await token.json() as { token?: string; access_token?: string };
+      this.pass = pass.token ?? pass.access_token;
     }
   }
 

@@ -25,7 +25,7 @@ export class World {
 
   async say(answers: Answer[], day = "2026-12-25", more: { whole?: boolean; code?: CodeAnswer; exception?: { record: string; finding: number } } = {}): Promise<Said[]> {
     return sayAll(answers.map(one => ({ ...one, looked: `${day}T06:00:00.000Z` })), {
-      lists: this.lists, now: new Date(`${day}T06:05:00Z`), whole: false, ...more, results: new Results(this.github.call, undefined, undefined, 1),
+      lists: this.lists, now: new Date(`${day}T06:05:00Z`), ...more, whole: more.whole ? { at: `${day}T05:00:00.000Z` } : undefined, results: new Results(this.github.call, undefined, undefined, 1),
       signer: {
         sign: async statement => { this.signatures.set(this.next, statement); return this.next++; },
         takeBack: async number => { this.signatures.delete(number); this.taken.push(number); },

@@ -2,13 +2,13 @@
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { wrongWith } from "@pavedroads/specs/evidence";
 import { plain, site, statements, tools } from "@pavedroads/specs/words";
 import { World, answer, digest, flaw } from "../../say/test/play.ts";
 import { readLists } from "../lists.ts";
+import { folder } from "./folder.ts";
 import { BUILD_RECORD, COPY, PARTS_LIST, READY, SITE, signerOf } from "../names.ts";
 
 const image = digest("a");
@@ -33,12 +33,12 @@ test("the names of the statements are those of the contract", () => {
   for (const name of [...tools, ...plain]) assert.notEqual(signerOf(name)?.kind, "app", `${name} is no app`);
 });
 
-test("our readers read the lists of the example company", () => {
-  const company = fileURLToPath(new URL("company", import.meta.resolve("@pavedroads/specs/package.json"))), folder = join(mkdtempSync(join(tmpdir(), "company-")), "guardrails");
-  cpSync(join(company, "guardrails"), folder, { recursive: true });
-  const card = readFileSync(join(folder, "rules/sec-04.yaml"), "utf8");
-  for (let n = 1; n <= 10; n++) if (![3, 4].includes(n)) writeFileSync(join(folder, `rules/sec-${String(n).padStart(2, "0")}.yaml`), card.replace("name: sec-04", `name: sec-${String(n).padStart(2, "0")}`).replace(/^limits:.*\n/m, ""));
-  const lists = readLists(folder, join(company, "images"));
+test("our readers read the lists of the example company", t => {
+  const company = fileURLToPath(new URL("company", import.meta.resolve("@pavedroads/specs/package.json"))), guardrails = join(folder(t), "guardrails");
+  cpSync(join(company, "guardrails"), guardrails, { recursive: true });
+  const card = readFileSync(join(guardrails, "rules/sec-04.yaml"), "utf8");
+  for (let n = 1; n <= 10; n++) if (![3, 4].includes(n)) writeFileSync(join(guardrails, `rules/sec-${String(n).padStart(2, "0")}.yaml`), card.replace("name: sec-04", `name: sec-${String(n).padStart(2, "0")}`).replace(/^limits:.*\n/m, ""));
+  const lists = readLists(guardrails, join(company, "images"));
   assert.deepEqual(lists.versions, { app: ["v1.0.0"], tool: ["v1.0.0"] });
   assert.deepEqual(lists.blocked, ["sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"]);
   assert.deepEqual(lists.days, { serious: 14, attacked: 0 });
