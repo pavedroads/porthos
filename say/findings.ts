@@ -1,7 +1,7 @@
 // One flaw is one finding, however many images have it. A finding is an issue in porthos-results, and its last lines hold it once more for programs.
 // Each look writes it anew from what it sees. From the issue itself we take over only what this look can't know: the other images, and the exceptions.
 import type { CodeAnswer } from "../shared/answer.ts";
-import { SITE } from "../shared/names.ts";
+import { HANDBOOK } from "../shared/names.ts";
 import { type Seen, keyName } from "./judge.ts";
 
 /** One image that has it. Each maker mends a flaw on a day of their own, so the fix and its days stand here, with the image. */
@@ -159,7 +159,7 @@ export function bodyOf(finding: Finding): string {
   const where = finding.at ? [`Where: \`${finding.at}\` (${finding.what})`, ""] : [];
   const head = { blind: ["Repository", "What", "When"], flaw: ["Image", "What", "Fix", "Last day", "May go live", "Looked at"] }[finding.kind as string] ?? ["Image", "What", "May go live", "Looked at"];
   const table = rows.length > 0 ? [`| ${head.join(" | ")} |`, `|${"---|".repeat(head.length)}`, ...rows] : [finding.key.startsWith("key code/") ? "No image is known to have it." : finding.kind === "blind" ? "Everything has been looked at again." : "Nothing that runs has it any more."];
-  return `${[...words(finding), `What to do: ${SITE}/${PAGE[finding.kind]}/`, "", ...where, ...table, ""].join("\n")}\n${START}${JSON.stringify(finding)}${END}\nPorthos writes this text anew at every look. What somebody changes by hand is gone after the next one.\n`;
+  return `${[...words(finding), `What to do: ${HANDBOOK}/${PAGE[finding.kind]}/`, "", ...where, ...table, ""].join("\n")}\n${START}${JSON.stringify(finding)}${END}\nPorthos writes this text anew at every look. What somebody changes by hand is gone after the next one.\n`;
 }
 
 export const labelsOf = (finding: Finding, there: string[] = []): string[] =>

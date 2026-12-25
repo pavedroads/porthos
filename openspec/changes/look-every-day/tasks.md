@@ -21,7 +21,7 @@
 - [ ] 2.5 Look for mistakes in our own code. Put a known kind into a test repository, such as a question to a database that is put together from what a caller typed. See that it is found and holds no release up. Then look at all our repositories, and write down how many findings were wrong.
   - Not begun.
 - [ ] 2.6 Look at everything that runs, when `pave/clock` starts it. Compare its list with `deployments` and with the package of the clusters: not one image is missing. Move a name in a test registry, and see that Security is told.
-  - Seen: Pave's clock started it. A moved name is found in a test. Compared with the package of the clusters on 25 December: everything of ours is on the list, 29 images. Open: 55 images that others made. The log names them, and nobody looks at them yet.
+  - Seen: Pave's clock started it. A moved name is found in a test. Compared with the package of the clusters on 25 December: the image of the agents was missing and is on the list now, and everything else of ours was there. Open: 55 images that others made. The log names them, and nobody looks at them yet.
 - [ ] 2.7 Put the test image first. Then take the list away, use one that is three days old, and break a run off. See "not looked" each time, and that no finding closes.
   - Seen: a missing list and one of three days, "not looked" both times. A run was broken off at GitHub too, and no finding closed. In tests: a repository that can't be looked at, and a GitHub that can't be reached. Open: after a run that was broken off as a whole nothing says "not looked". The older answer stays, with its older time.
 - [x] 2.8 Read a whole run as a stranger: its lines, its files, its names, how long each part took. See that nothing says which app has a flaw.
@@ -37,7 +37,9 @@
 - [ ] 3.3 Take it back. In a test, put a flaw of a "ready" image onto the list of flaws in use. See that the next look takes the signature back, and that a yes gives no permit.
   - Seen at GitHub: the signature is gone after a flaw in use was found. Open: the yes that gives no permit, together with `pave-approval`.
 - [ ] 3.4 Sign in its place with the test keys of two people, together with `guardrails/approval`. See that one alone is refused, two without Security too, and also two after a no, which `pave-approval` reads itself in `porthos-results`. See that this image is the first one when Porthos is back.
+  - Open: not tried. It takes two people, and there is one real one so far.
 - [ ] 3.5 Write the page "Porthos does not answer". See that Daniel can follow it without asking anybody.
+  - Open: the handbook has a page for whoever reads "not looked". What Security does when Porthos stays silent is not written there yet.
 
 ## 4. Findings
 
@@ -45,13 +47,18 @@
   - Seen in tests, and at GitHub for one image on two runs. Open: a person's token from our sign-in, together with Pave.
 - [x] 4.2 Read the limits from the card of SEC-04. Set the clock of a test to the day a fix came, to day 14 and to day 15, and see "ready" twice, and then a no.
 - [ ] 4.3 Tell whoever can mend it. See that a flaw in a base goes to Platform, one in a package to its team, that `upkeep` starts within the hour, and that one message is waiting at nine.
+  - Open: a flaw with a fix makes one task for `upkeep`, in apps for practice only so far. The list of the morning is made when somebody opens it, so no message waits at nine.
 - [ ] 4.4 Show the findings on each app's page (`pave/portal-pages`). See that Ines sees those of `merchant-app` only, and that somebody who is not signed in sees none.
+  - Open: the page Security of an app shows its team the rule and the fix, and others only that something is open (tested in `pave`). Nobody has looked at it with a finding of a real app yet.
 - [x] 4.5 Let it close. Take one old image after the other out of production, and see that the finding closes with the fifth, and not before.
 - [ ] 4.6 Find a real key of a test service in an old commit. Delete the line, and see that the finding stays open. Change the key, let somebody from Security try the old one, and see that it closes only then.
   - Seen in tests. Open: a real key of a test service.
 - [ ] 4.7 Write the pages "You have a finding" and "A key got out". See that somebody from a team can follow each one without help.
+  - Open: "A key got out" is in the handbook. Nobody from a team has followed it yet.
 
 ## 5. All of it together
 
 - [ ] 5.1 Play one morning with `images`, `agents` and `pave`: a flaw under both bases at 06:00. Compare the day with the scenarios of `findings`, from one finding to five pull requests and to the end of the last old image.
+  - Open: not played yet.
 - [ ] 5.2 Try to get a "ready" for a bad image, and to learn of an open flaw as a stranger. See that each try is refused, and make a test of each. Somebody who did not build it tries again for a day, as soon as there is such a person.
+  - Open: each try that we thought of is refused and has its test. One gap is known: a "ready" is public, so a missing one can be guessed (Risks in the design). Somebody who did not build it still has to try for a day.

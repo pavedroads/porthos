@@ -5,11 +5,11 @@ import { test } from "node:test";
 import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { wrongWith } from "@pavedroads/specs/evidence";
-import { plain, site, statements, tools } from "@pavedroads/specs/words";
+import { plain, statements, tools } from "@pavedroads/specs/words";
 import { World, answer, digest, flaw } from "../../say/test/play.ts";
 import { readLists } from "../lists.ts";
 import { folder } from "./folder.ts";
-import { BUILD_RECORD, COPY, PARTS_LIST, READY, SITE, signerOf } from "../names.ts";
+import { BUILD_RECORD, COPY, HANDBOOK, PARTS_LIST, READY, signerOf } from "../names.ts";
 
 const image = digest("a");
 
@@ -28,9 +28,15 @@ test("what Porthos signs fits the contract", async () => {
 test("the names of the statements are those of the contract", () => {
   assert.equal(READY, statements.ready);
   assert.equal(COPY, statements.copy);
-  assert.equal(SITE, site);
   assert.deepEqual([BUILD_RECORD, PARTS_LIST].filter(type => !(Object.values(statements) as string[]).includes(type)), []);
   for (const name of [...tools, ...plain]) assert.notEqual(signerOf(name)?.kind, "app", `${name} is no app`);
+});
+
+test("a finding leads to a page of the handbook that opens today", async () => {
+  const world = new World();
+  await world.say([answer("payouts", image, { flaws: [flaw({ since: "2026-11-01" })] })]);
+  assert.match(world.findings()[0]!.body, /What to do: https:\/\/pavedroads\.github\.io\/handbook\/rules\/sec-04\//);
+  assert.equal(new URL(HANDBOOK).hostname, "pavedroads.github.io", "pavedroads.dev is not ours to show yet");
 });
 
 test("our readers read the lists of the example company", t => {
