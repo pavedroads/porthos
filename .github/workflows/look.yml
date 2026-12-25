@@ -1,0 +1,71 @@
+# Porthos looks at one image when Pave asks, and every day at everything that runs.
+# Two jobs on two machines. The first opens what strangers may have made, and may do nothing. The second may write and sign, and gets only a short answer.
+# Everybody can read this run: its lines, its files, how long each part took. So it looks the same whatever comes out, and it does not say about which image Pave asked.
+# GitHub trusts exactly this file on main with the App porthos, and only for these two starts. So there is no start by hand here: that is a repository_dispatch too.
+name: look
+run-name: look
+on:
+  repository_dispatch:
+    types: [look]
+
+permissions: {}
+
+concurrency:
+  group: look-${{ github.run_id }} # runs don't wait for each other. Only writing does, inside the second job
+
+defaults:
+  run: {shell: bash}
+
+jobs:
+  look:
+    if: github.ref == 'refs/heads/main' && github.event.sender.login == 'pavedroads-pave[bot]'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read # to fetch the lock that the second job made
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - name: Fetch Security's lists
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {repository: pavedroads/guardrails, ref: main, path: guardrails, persist-credentials: false}
+      - name: Fetch the cards of our images
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {repository: pavedroads/images, ref: main, path: images, persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 26.15.1, package-manager-cache: false}
+      - name: Look
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: node look/look.ts 0
+      - name: Hand over the locked answer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: answer-0, path: work/answer/answer, if-no-files-found: error, retention-days: 1, compression-level: 0}
+
+  say:
+    if: github.ref == 'refs/heads/main' && github.event.sender.login == 'pavedroads-pave[bot]'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read # to fetch the answer
+      id-token: write # to sign, and to be the App porthos
+      attestations: write # to keep the signature at GitHub
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - name: Fetch Security's lists
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {repository: pavedroads/guardrails, ref: main, path: guardrails, persist-credentials: false}
+      - name: Fetch the cards of our images
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {repository: pavedroads/images, ref: main, path: images, persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 26.15.1, package-manager-cache: false}
+      - name: Make a lock for this run
+        run: node say/say.ts key
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: key, path: work/key/key, if-no-files-found: error, retention-days: 1}
+      - name: Take the answer, write it down, say it
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: node say/say.ts

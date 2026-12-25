@@ -1,0 +1,17 @@
+{
+  "name": "@pavedroads/porthos",
+  "version": "0.0.0",
+  "description": "Looks at every image before it goes live, and every day after that",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=26" },
+  "scripts": {
+    "test": "node --test \"{look,say,shared}/test/*.test.ts\"",
+    "types": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2"
+  }
+}
