@@ -36,8 +36,8 @@ test("a thing is not made twice when GitHub breaks off", async t => {
   assert.equal(asked.length, 1);
 });
 
-test("no call waits as long as another run waits for the pen", async t => {
-  const { call, asked } = await server(t, [{ status: 429, headers: { "retry-after": "300" } }]);
+for (const status of [403, 429]) test(`no call waits as long as another run waits for the pen, and "wait" is never an answer: ${status}`, async t => {
+  const { call, asked } = await server(t, [{ status, headers: { "retry-after": "300" } }]);
   await assert.rejects(call("GET", "/issues"), /does not answer/);
   assert.ok(asked.length <= 6, "once five minutes, and then it gives up after some short tries");
 });

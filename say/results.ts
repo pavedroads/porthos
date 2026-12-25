@@ -79,9 +79,10 @@ export class Results {
       if (json.length < 100) break;
     }
     // GitHub's list knows a new issue about 5 seconds late (measured on 25 December 2026), and one issue alone at once. Another run may have written just now, so we ask for each number that the list leaves out.
+    // A pull request takes its number out of the same row. The App may not read those, so the list never shows them to us, and GitHub answers 403 for one alone. Porthos wrote none of them.
     for (let highest = Math.max(0, ...rows.keys()), number = Math.max(1, highest - 50); ; number++) {
       if (rows.has(number)) continue;
-      const one = await this.ask("GET", `/issues/${number}`, undefined, [200, 301, 404, 410]);
+      const one = await this.ask("GET", `/issues/${number}`, undefined, [200, 301, 403, 404, 410]);
       if (one.status === 200) rows.set(number, one.json);
       else if (one.status === 404 && number > highest) break;
     }

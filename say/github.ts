@@ -15,7 +15,8 @@ export function caller(token: string, api = "https://api.github.com", minute = 6
       }).catch(() => undefined);
       const text = await answer?.text().catch(() => undefined);
       // GitHub takes about 80 new issues a minute, then it says how long to wait. It has made nothing, so asking again is safe for a new issue too.
-      if (answer && [403, 429].includes(answer.status) && (answer.headers.has("retry-after") || /rate limit/i.test(text ?? ""))) {
+      const wait = answer && [403, 429].includes(answer.status) && (answer.headers.has("retry-after") || /rate limit/i.test(text ?? ""));
+      if (wait) {
         const minutes = Math.min(5, Math.max(1, Number(answer.headers.get("retry-after")) / 60 || 1));
         // After ten minutes another run may take the pen (results.ts), so no call waits as long as that.
         if (waited + minutes <= 8) {
@@ -25,7 +26,7 @@ export function caller(token: string, api = "https://api.github.com", minute = 6
           continue;
         }
       }
-      if (answer && text !== undefined && answer.status < 500 && answer.status !== 429) return { status: answer.status, json: text ? JSON.parse(text) : undefined };
+      if (answer && text !== undefined && answer.status < 500 && answer.status !== 429 && !wait) return { status: answer.status, json: text ? JSON.parse(text) : undefined };
       // Asking again is harmless for reading, changing and deleting. A thing that was made may be there already, so nobody makes it twice: the caller looks first.
       if (tries === 4 || method === "POST") throw new Error(`GitHub does not answer to ${method}`);
       await sleep(tries * minute / 30);
