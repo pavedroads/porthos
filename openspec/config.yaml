@@ -1,7 +1,7 @@
 schema: spec-driven
 
 context: |
-  Repository porthos of Paved Roads: the scanner: looks at code and images, and says ready. Owner: Security.
+  Repository security-porthos of Paved Roads: the scanner: looks at code and images, and says ready. Owner: Security.
   Paved Roads is an invented payments firm in the United Kingdom on a real platform.
   What several repositories share stands once, as a contract in the repository specs. Name a contract, never copy it.
   Write plain, short English that somebody new understands. Say app, component, alarm, approver, run record.

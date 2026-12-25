@@ -1,4 +1,4 @@
-// Plays porthos-results at GitHub: issues, labels, and nothing else. Whoever calls is the App porthos.
+// Plays security-porthos-results at GitHub: issues, labels, and nothing else. Whoever calls is the App porthos.
 import type { Call } from "../github.ts";
 import { US } from "../../shared/names.ts";
 
@@ -29,7 +29,7 @@ export class StandIn {
 
   call: Call = async (method, path, body: any) => {
     this.calls.push(`${method} ${path}`);
-    const [, rest = ""] = path.split("/repos/pavedroads/porthos-results"), [, label] = rest.match(/^\/labels\/(.+)$/) ?? [], [, number] = rest.match(/^\/issues\/(\d+)$/) ?? [];
+    const [, rest = ""] = path.split("/repos/pavedroads/security-porthos-results"), [, label] = rest.match(/^\/labels\/(.+)$/) ?? [], [, number] = rest.match(/^\/issues\/(\d+)$/) ?? [];
     if (method === "POST" && rest === "/labels") return this.labels.has(body.name) ? { status: 422, json: {} } : (this.labels.set(body.name, body.description), { status: 201, json: {} });
     if (label && method === "GET") return this.labels.has(label) ? { status: 200, json: { description: this.labels.get(label) } } : { status: 404, json: {} };
     if (label && method === "PATCH") return { status: this.labels.has(label) ? (this.labels.set(label, body.description), 200) : 404, json: {} };

@@ -54,7 +54,7 @@ export function wordsOfTheirs(finding: Finding): string[] {
       attacked.length > 0 ? `**Attackers already use ${attacked.join(", ")}**, so do this first.` : "None of them is on the public list of flaws that attackers use.",
       itself ? `The first newer version of the program itself that the scanner knows is \`${itself}\`.` : "The scanner names no newer version of the program itself. It knows the packages inside, and which version each one needs at least.",
       "", `What to do: look for the maker's first version${version ? ` after \`${version}\`` : ""} that is built with at least the versions in the last column, read its notes, and write it where the package of the clusters names this image${files.length > 0 ? `: ${code(files)}` : ""}. When a chart brings it, renew the chart in \`charts.list\` too.`,
-      "", "To see first what is in a newer version, run this in a clone of `porthos`: `LOOK_GB=3 node look/alone.ts NAME@DIGEST`. It changes nothing.",
+      "", "To see first what is in a newer version, run this in a clone of `security-porthos`: `LOOK_GB=3 node look/alone.ts NAME@DIGEST`. It changes nothing.",
       "", "| Package inside | Here | Needs at least | Serious flaws |", "|---|---|---|---|", ...packages.map(one => `| \`${one.name}\` | \`${one.has}\` | \`${one.needs}\` | ${one.flaws} |`), ...(more > 0 ? ["", `And ${many(more, "more package", "more packages")}.`] : []), "",
     ];
   }), "This entry closes by itself after the daily look that finds none of this any more."];

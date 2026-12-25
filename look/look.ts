@@ -26,7 +26,7 @@ async function prepare(work: string): Promise<{ lists: string; inUse: Set<string
 }
 
 export async function look({ name, image, version, repository }: Asked): Promise<Answer> {
-  const work = mkdtempSync(join(tmpdir(), "look-")), who = { name, image }, today = readLists("guardrails", "images", "org");
+  const work = mkdtempSync(join(tmpdir(), "look-")), who = { name, image }, today = readLists("security-guardrails", "platform-images", "org");
   const [proof, { lists, inUse, why }] = await Promise.all([checkProofs(name, image, today, REAL, repository), prepare(work)]);
   if (proof.why) return nothing(who, "no-proof", proof.why);
   if (why) return nothing(who, "not-looked", why);

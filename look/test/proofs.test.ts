@@ -3,18 +3,19 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { buildHome } from "@pavedroads/specs/words";
 import type { Lists } from "../../shared/lists.ts";
 import { identityOf, signersOf } from "../../shared/signers.ts";
 import { type Sources, checkProofs, compare, numberAt, statementsAt, trustedKeys } from "../proofs.ts";
 
 const image = `sha256:${"a".repeat(64)}`, other = `sha256:${"b".repeat(64)}`, base = `sha256:${"c".repeat(64)}`;
 /** The repository of `payments` has a new name already, and the one of `refunds` not yet. */
-const homes: Lists["homes"] = new Map([["payments", { repository: "app-api-payments", was: "payments" }], ["refunds", { repository: "refunds" }], ["loyalty", { repository: "app-api-loyalty" }]]);
-const lists = { versions: { app: ["v1.0.0", "v1.1.0"], tool: ["v1.0.0"] }, homes } as Lists;
+const homes: Lists["homes"] = new Map([["payments", { repository: "product-api-payments" }], ["refunds", { repository: "refunds" }], ["loyalty", { repository: "product-api-loyalty" }]]);
+const lists = { versions: { app: ["v1.1.0", "v1.3.0"], tool: ["v1.3.0"] }, homes } as Lists;
 type Record = { name: string; image: string; type: string; signer: string; repository: string; number: string; ref: string; owner: string; predicate?: object };
 const partsList = { packages: [{ SPDXID: "SPDXRef-Base", name: "ghcr.io/pavedroads/images/node-26", checksums: [{ algorithm: "SHA256", checksumValue: base.slice(7) }] }] };
 const signedBy = (version: string, change: Partial<Record> = {}): Record[] => ["https://slsa.dev/provenance/v1", "https://spdx.dev/Document/v2.3"].map(type => ({
-  name: "refunds", image, type, signer: `https://github.com/pavedroads/workflows/.github/workflows/app.yml@refs/tags/${version}`, repository: "pavedroads/refunds", number: "7", ref: "refs/heads/main", owner: "372887418",
+  name: "refunds", image, type, signer: `https://github.com/pavedroads/${buildHome(version)}/.github/workflows/app.yml@refs/tags/${version}`, repository: "pavedroads/refunds", number: "7", ref: "refs/heads/main", owner: "372887418",
   ...(type.includes("spdx") ? { predicate: partsList } : {}), ...change,
 }));
 
@@ -37,28 +38,28 @@ const why = async (name: string, records: Record[]): Promise<string | null> => (
 
 test("Pushed by hand", async () => {
   assert.equal(await why("refunds", []), "build-record");
-  assert.equal(await why("refunds", signedBy("v1.0.0").slice(0, 1)), "parts-list", "a build record, but no list of its parts");
-  assert.equal(await why("refunds", signedBy("v1.0.0").map(one => ({ ...one, predicate: { packages: [] } }))), "parts-list", "a list that does not name the base");
-  assert.equal(await why("refunds", signedBy("v1.0.0", { image: other })), "build-record", "the record of another image");
-  assert.equal(await why("refunds", signedBy("v1.0.0", { repository: "pavedroads/payments" })), "build-record", "built from another repository of ours");
-  assert.equal(await why("refunds", signedBy("v1.0.0", { ref: "refs/heads/try" })), "build-record", "built from a branch");
-  assert.equal(await why("refunds", signedBy("v1.0.0", { owner: "1" })), "build-record", "somebody else who took our name");
+  assert.equal(await why("refunds", signedBy("v1.3.0").slice(0, 1)), "parts-list", "a build record, but no list of its parts");
+  assert.equal(await why("refunds", signedBy("v1.3.0").map(one => ({ ...one, predicate: { packages: [] } }))), "parts-list", "a list that does not name the base");
+  assert.equal(await why("refunds", signedBy("v1.3.0", { image: other })), "build-record", "the record of another image");
+  assert.equal(await why("refunds", signedBy("v1.3.0", { repository: "pavedroads/payments" })), "build-record", "built from another repository of ours");
+  assert.equal(await why("refunds", signedBy("v1.3.0", { ref: "refs/heads/try" })), "build-record", "built from a branch");
+  assert.equal(await why("refunds", signedBy("v1.3.0", { owner: "1" })), "build-record", "somebody else who took our name");
   assert.equal(await why("nobody/knows", []), "name");
-  assert.equal(await why("handbook", signedBy("v1.0.0", { name: "handbook", repository: "pavedroads/handbook" })), "name", "a repository that builds no image");
+  assert.equal(await why("handbook", signedBy("v1.3.0", { name: "handbook", repository: "pavedroads/handbook" })), "name", "a repository that builds no image");
 });
 
 /** What the shared build signs in this repository. It names the image after the repository. */
-const builtIn = (repository: string, version = "v1.0.0", under = repository): Record[] => signedBy(version, { name: under, repository: `pavedroads/${repository}` });
+const builtIn = (repository: string, version = "v1.3.0", under = repository): Record[] => signedBy(version, { name: under, repository: `pavedroads/${repository}` });
 
 test("Built before the new name", async () => {
   const good = { why: null, base: { name: "node-26", digest: base } };
-  assert.deepEqual(await checkProofs("payments", image, lists, github(builtIn("payments"))), { ...good, under: "payments", build: "v1.0.0" }, "last week, under the old name");
-  assert.deepEqual(await checkProofs("payments", image, lists, github(builtIn("app-api-payments", "v1.1.0"))), { ...good, under: "app-api-payments", build: "v1.1.0" }, "and today, under the new one");
-  assert.deepEqual(await checkProofs("loyalty", image, lists, github(builtIn("app-api-loyalty"))), { ...good, under: "app-api-loyalty", build: "v1.0.0" }, "an app that never had another name");
+  for (const older of ["payments", "app-api-payments"]) assert.deepEqual(await checkProofs("payments", image, lists, github(builtIn(older, "v1.1.0"))), { ...good, under: older, build: "v1.1.0" }, `last week, under ${older}`);
+  assert.deepEqual(await checkProofs("payments", image, lists, github(builtIn("product-api-payments"))), { ...good, under: "product-api-payments", build: "v1.3.0" }, "and today, under the new one");
+  assert.deepEqual(await checkProofs("loyalty", image, lists, github(builtIn("product-api-loyalty"))), { ...good, under: "product-api-loyalty", build: "v1.3.0" }, "an app that never had another name");
 });
 
 test("A build that runs while the name changes", async () => {
-  const before = builtIn("payments"), after = builtIn("app-api-payments", "v1.0.0", "payments");
+  const before = builtIn("payments"), after = builtIn("product-api-payments", "v1.3.0", "payments");
   assert.deepEqual([await why("payments", after), await why("payments", [before[0]!, after[1]!])], [null, null], "the image went out under the old name, and it was signed with the new one");
   assert.equal((await checkProofs("payments", image, lists, github(after))).under, "payments");
 });
@@ -66,30 +67,30 @@ test("A build that runs while the name changes", async () => {
 test("The minute before the new name", async () => {
   const there = github(builtIn("payments")), asked = new Set<string>(), minute: Sources = { ...there, statements: async (repository, ...rest) => { asked.add(repository); return repository === "payments" ? there.statements(repository, ...rest) : []; } };
   const { why, under } = await checkProofs("payments", image, lists, minute);
-  assert.deepEqual([why, under, [...asked]], [null, "payments", ["app-api-payments", "payments"]], "GitHub knows only the old name, and that is no mistake of anybody");
+  assert.deepEqual([why, under, [...asked]], [null, "payments", ["product-api-payments", "app-api-payments", "payments"]], "GitHub knows only an old name, and that is no mistake of anybody");
   await assert.rejects(checkProofs("payments", image, lists, { ...minute, statements: async repository => { if (repository === "payments") throw new Error("not reached"); return []; } }), /not reached/, "an answer about one name is no answer about the other");
   await assert.rejects(checkProofs("payments", image, lists, github(builtIn("payments"), [])), /no such image/, "a record without its image is nothing that anybody could look at");
 });
 
 test("an app that is unclear in `org` is not looked at, and nothing is held against its image", async () => {
-  const today = { ...lists, homes: new Map([...homes, ["loyalty", { repository: "app-web-loyalty", unclear: "has two repositories" }]]) };
-  await assert.rejects(checkProofs("loyalty", image, today, github(builtIn("app-api-loyalty"))), /loyalty has two repositories/);
-  assert.equal((await checkProofs("payments", image, today, github(builtIn("app-api-payments")))).why, null, "and every other app goes on");
+  const today = { ...lists, homes: new Map([...homes, ["loyalty", { repository: "product-web-loyalty", unclear: "has two repositories" }]]) };
+  await assert.rejects(checkProofs("loyalty", image, today, github(builtIn("product-api-loyalty"))), /loyalty has two repositories/);
+  assert.equal((await checkProofs("payments", image, today, github(builtIn("product-api-payments")))).why, null, "and every other app goes on");
 });
 
 test("Built in the repository of another app", async () => {
   for (const [repository, under] of [
-    ["refunds", "payments"], ["app-api-refunds", "payments"], ["app-api-refunds", "app-api-payments"], ["app-web-payments", "app-api-payments"], ["app-api-pay", "payments"], ["app-api-payment", "app-api-payments"],
-  ] as const) assert.equal(await why("payments", builtIn(repository, "v1.0.0", under)), "build-record", `${repository}, and it lies under ${under}`);
-  assert.equal(await why("refunds", builtIn("app-api-refunds", "v1.0.0", "refunds")), "build-record", "a new name counts only when `org` says it");
-  for (const name of ["app-api-payments", "practice-app"]) assert.equal(await why(name, builtIn(name)), "name", `${name} is no app in the list of \`org\``);
+    ["refunds", "payments"], ["product-api-refunds", "payments"], ["product-api-refunds", "product-api-payments"], ["product-web-payments", "product-api-payments"], ["app-web-payments", "app-api-payments"], ["app-api-refunds", "app-api-payments"], ["product-api-pay", "payments"], ["product-api-payment", "product-api-payments"],
+  ] as const) assert.equal(await why("payments", builtIn(repository, "v1.3.0", under)), "build-record", `${repository}, and it lies under ${under}`);
+  assert.equal(await why("refunds", builtIn("product-api-refunds", "v1.3.0", "refunds")), "build-record", "a new name counts only when `org` says it");
+  for (const name of ["product-api-payments", "practice-app"]) assert.equal(await why(name, builtIn(name)), "name", `${name} is no app in the list of \`org\``);
 });
 
 test("Somebody takes the old name", async () => {
-  // The repository of `payments` is called app-api-payments now, and somebody has made a new one called `payments`. The new one has another number.
-  const there = github(builtIn("payments")), asked: string[] = [], real: Sources = { ...there, number: async repository => { asked.push(repository); return repository === "app-api-payments" ? "7" : "8"; } };
+  // The repository of `payments` is called product-api-payments now, and somebody has made a new one called `payments`. The new one has another number.
+  const there = github(builtIn("payments")), asked: string[] = [], real: Sources = { ...there, number: async repository => { asked.push(repository); return repository === "product-api-payments" ? "7" : "8"; } };
   assert.equal((await checkProofs("payments", image, lists, real)).why, null, "an image from before counts");
-  assert.deepEqual(asked, ["app-api-payments"], "the name of today says which repository it is");
+  assert.deepEqual(asked, ["product-api-payments"], "the name of today says which repository it is");
   const taken = builtIn("payments").map(one => ({ ...one, number: "8" }));
   assert.equal((await checkProofs("payments", image, lists, { ...github(taken), number: real.number })).why, "build-record", "and one that was built in the new repository does not");
   const minute: Sources = { ...there, number: async repository => repository === "payments" ? "7" : undefined };
@@ -97,27 +98,36 @@ test("Somebody takes the old name", async () => {
 });
 
 test("A version nobody has added", async () => {
-  assert.equal(await why("refunds", signedBy("v1.2.0")), "build-record");
-  assert.equal(await why("refunds", signedBy("v1.0.0-more")), "build-record", "the pattern goes to the last letter");
-  assert.equal(await why("refunds", signedBy("v1.0.0", { signer: "https://github.com/pavedroads/workflows/.github/workflows/app.yml@refs/heads/main" })), "build-record");
+  assert.equal(await why("refunds", signedBy("v1.4.0")), "build-record");
+  assert.equal(await why("refunds", signedBy("v1.3.0-more")), "build-record", "the pattern goes to the last letter");
+  assert.equal(await why("refunds", signedBy("v1.3.0", { signer: "https://github.com/pavedroads/platform-workflows/.github/workflows/app.yml@refs/heads/main" })), "build-record");
 });
 
 test("the pattern for a signer goes from the first letter to the last, and a point is a point", () => {
-  const fits = (signer: string): boolean => new RegExp(identityOf(signersOf("refunds", homes)[0]!, ["v1.0.0"])).test(signer), good = "https://github.com/pavedroads/workflows/.github/workflows/app.yml@refs/tags/v1.0.0";
-  assert.deepEqual([good, `${good}-more`, `https://example.com/${good}`, good.replace("v1.0.0", "v1x0.0"), good.replace("app.yml", "tool.yml")].map(fits), [true, false, false, false, false]);
+  const fits = (signer: string): boolean => new RegExp(identityOf(signersOf("refunds", homes)[0]!, ["v1.3.0"])).test(signer), good = "https://github.com/pavedroads/platform-workflows/.github/workflows/app.yml@refs/tags/v1.3.0";
+  assert.deepEqual([good, `${good}-more`, `https://example.com/${good}`, good.replace("v1.3.0", "v1x3.0"), good.replace("app.yml", "tool.yml")].map(fits), [true, false, false, false, false]);
   assert.ok(!new RegExp(identityOf(signersOf("refunds", homes)[0]!, [])).test(good), "no version on the list, no image");
+});
+
+test("The shared build had another name up to v1.1.0, and each version counts only under its own", () => {
+  const signer = (repository: string, version: string, file = "app.yml"): string => `https://github.com/pavedroads/${repository}/.github/workflows/${file}@refs/tags/${version}`;
+  for (const [name, file] of [["refunds", "app.yml"], ["pave", "tool.yml"]] as const) {
+    const pattern = new RegExp(identityOf(signersOf(name, homes)[0]!, ["v1.0.0", "v1.1.0", "v1.3.0"]));
+    assert.deepEqual([signer("workflows", "v1.0.0", file), signer("workflows", "v1.1.0", file), signer("platform-workflows", "v1.3.0", file)].map(one => pattern.test(one)), [true, true, true], name);
+    assert.deepEqual([signer("workflows", "v1.3.0", file), signer("platform-workflows", "v1.1.0", file), `${signer("workflows", "v1.1.0", file)}|${signer("platform-workflows", "v1.3.0", file)}`].map(one => pattern.test(one)), [false, false, false], "nobody ever brought that out");
+  }
 });
 
 test("an image of our shared build is opened, and so is our copy", async () => {
   assert.deepEqual(await checkProofs("refunds", image, lists, github(signedBy("v1.1.0"))), { why: null, under: "refunds", build: "v1.1.0", base: { name: "node-26", digest: base } });
-  const copy: Record = { name: "images/node-26", image, type: "https://pavedroads.dev/evidence/copy/v1", signer: "https://github.com/pavedroads/images/.github/workflows/copy.yml@refs/heads/main", repository: "pavedroads/images", number: "7", ref: "refs/heads/main", owner: "372887418", predicate: { name: "node-26" } };
+  const copy: Record = { name: "images/node-26", image, type: "https://pavedroads.dev/evidence/copy/v1", signer: "https://github.com/pavedroads/platform-images/.github/workflows/copy.yml@refs/heads/main", repository: "pavedroads/platform-images", number: "7", ref: "refs/heads/main", owner: "372887418", predicate: { name: "node-26" } };
   assert.deepEqual(await checkProofs("images/node-26", image, lists, github([copy])), { why: null, under: "images/node-26", build: null, base: { name: "node-26", digest: image } });
   assert.equal(await why("images/node-26", [{ ...copy, predicate: { name: "java-25" } }]), "copy", "our copy of something else");
-  assert.equal(await why("images/node-26", signedBy("v1.0.0", { name: "images/node-26", repository: "pavedroads/images" })), "copy");
+  assert.equal(await why("images/node-26", signedBy("v1.3.0", { name: "images/node-26", repository: "pavedroads/platform-images" })), "copy");
 });
 
 test("when GitHub, the registry or the keys can't be reached, nobody has looked, and that is no no", async t => {
-  const good = github(signedBy("v1.0.0")), broken = async (): Promise<never> => { throw new Error("not reached"); };
+  const good = github(signedBy("v1.3.0")), broken = async (): Promise<never> => { throw new Error("not reached"); };
   for (const change of [{ statements: broken }, { number: broken }, { number: async () => undefined }, { image: broken }, { compare: broken }]) await assert.rejects(checkProofs("refunds", image, lists, { ...good, ...change }), /not reached|no such repository/);
   let status = 503, body = "{}", asked = 0;
   const server = createServer((_, response) => { asked++; response.writeHead(status).end(body); });

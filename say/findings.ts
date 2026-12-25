@@ -1,4 +1,4 @@
-// One flaw is one finding, however many images have it. A finding is an issue in porthos-results, and its last lines hold it once more for programs.
+// One flaw is one finding, however many images have it. A finding is an issue in security-porthos-results, and its last lines hold it once more for programs.
 // Each look writes it anew from what it sees. From the issue itself we take over only what this look can't know: the other images, and the exceptions.
 import type { Answer, CodeAnswer } from "../shared/answer.ts";
 import { HANDBOOK } from "../shared/handbook.ts";
@@ -156,7 +156,7 @@ function words(finding: Finding): string[] {
     ];
     case "key": return [...(finding.at?.includes("/node_modules/") ? ["It lies in a package that somebody else made, so it stops no release. Often it is only a key for their tests: then Security puts the label on, and that is all."] : []), `There is a key or a password in ${finding.key.startsWith("key code/") ? "the history of this repository" : "this image"}. Somebody may have copied it, so taking it out is not enough.`, `Today: get a new one, and end the old one. When you have seen that the old one is refused, put the label \`${CHANGED}\` on this issue.`];
     case "base": return [finding.what === "ended" ? "The maker of this base no longer mends it. Nothing new goes live on it (SEC-10)." : "Security or Platform took this base off the list. Nothing new goes live on it (SEC-10).", "Take the base that the card names as the next one."];
-    case "blocked": return ["It stands in `guardrails/blocked.yaml`. The run record behind the line says why."];
+    case "blocked": return ["It stands in `security-guardrails/blocked.yaml`. The run record behind the line says why."];
     case "moved": return [`The name of this version in our registry leads to another image: \`${finding.what}\`. Somebody has pushed over it.`, "Nothing of ours starts an image by its name, so what runs is still the right one. Security finds out who did it."];
     case "proof": return [MISSING[finding.what ?? ""] ?? MISSING["name"]!, "Porthos did not open it. Security finds out who pushed it."];
     case "others": return wordsOfTheirs(finding);

@@ -27,7 +27,7 @@ export const key = (kind: string, at: string, print: string | null = null): Key 
 export const code = (...repositories: (Partial<CodeAnswer["repositories"][number]> & { name: string })[]): CodeAnswer =>
   ({ looked: "2026-12-25T06:00:00.000Z", repositories: repositories.map(one => ({ part: "ours", looked: true, keys: [], more: 0, ...one })) });
 
-/** One world for one test: porthos-results, and the signatures at GitHub. */
+/** One world for one test: security-porthos-results, and the signatures at GitHub. */
 export class World {
   github = new StandIn();
   signatures = new Map<number, { digest: string; predicate: any }>();

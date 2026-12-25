@@ -45,9 +45,9 @@ export async function runPass(audience: string): Promise<string> {
 /** A token for our two repositories, with the two rights that are needed here. */
 export async function appToken(): Promise<string> {
   const ask = caller(await runPass("https://github.com/login/oauth"));
-  const there = await ask("GET", `/repos/pavedroads/porthos-results/installation?client_id=${CLIENT}`);
+  const there = await ask("GET", `/repos/pavedroads/security-porthos-results/installation?client_id=${CLIENT}`);
   if (there.status !== 200) throw new Error(`GitHub does not take this run for the App porthos: ${there.status}`);
-  const made = await ask("POST", `/app/installations/${there.json.id}/access_tokens?client_id=${CLIENT}`, { repositories: ["porthos", "porthos-results"], permissions: { issues: "write", attestations: "write" } });
+  const made = await ask("POST", `/app/installations/${there.json.id}/access_tokens?client_id=${CLIENT}`, { repositories: ["security-porthos", "security-porthos-results"], permissions: { issues: "write", attestations: "write" } });
   if (made.status !== 201) throw new Error(`GitHub gives no token for the App porthos: ${made.status}`);
   return made.json.token as string;
 }

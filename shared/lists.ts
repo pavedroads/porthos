@@ -1,4 +1,4 @@
-// The lists that Security and Platform keep in `guardrails`, `images` and `org`, as they stand on main. Each file is flat, so no YAML library is needed.
+// The lists that Security and Platform keep in `security-guardrails`, `platform-images` and `org`, as they stand on main. Each file is flat, so no YAML library is needed.
 // A file that is missing or unclear stops the look: an empty list and a lost one must never look the same.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -14,7 +14,7 @@ export type Lists = {
   days: { serious: number; attacked: number };
   exceptions: Exception[];
   cards: Map<string, Card>;
-  /** Which repository each app has, and what it was called before. */
+  /** Which repository each app has. */
   homes: Homes;
 };
 
@@ -55,7 +55,7 @@ function readRules(folder: string): Pick<Lists, "rules" | "days"> {
   return { rules, days };
 }
 
-/** `guardrails`, `images` and `org` are folders with these three repositories as they stand on main. */
+/** `guardrails`, `images` and `org` are folders with `security-guardrails`, `platform-images` and `org` as they stand on main. */
 export function readLists(guardrails: string, images: string, org: string): Lists {
   const cards = new Map(files(images).map(file => {
     const text = readFileSync(join(images, file), "utf8");
@@ -64,7 +64,7 @@ export function readLists(guardrails: string, images: string, org: string): List
     if (!/^\d{4}-\d\d$/.test(card.ends)) throw new Error(`${file}: "ends" is not a month`);
     return [card.name, card] as const;
   }).filter(card => card !== undefined));
-  if (cards.size === 0) throw new Error("images: not one card");
+  if (cards.size === 0) throw new Error("platform-images: not one card");
   return {
     versions: readVersions(readFileSync(join(guardrails, "build-versions.yaml"), "utf8")),
     blocked: readBlocked(readFileSync(join(guardrails, "blocked.yaml"), "utf8")),

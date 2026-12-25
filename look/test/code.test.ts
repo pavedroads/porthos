@@ -83,7 +83,7 @@ test("pull requests from our own branches stay ours, also when the repository ge
   t.after(() => { globalThis.fetch = real; if (before === undefined) delete process.env["GH_TOKEN"]; else process.env["GH_TOKEN"] = before; });
   process.env["GH_TOKEN"] = "not-a-real-one";
   // We ask with the old name, and GitHub answers with the new one.
-  const base = { repo: { id: 7, full_name: "pavedroads/app-api-payments" } };
+  const base = { repo: { id: 7, full_name: "pavedroads/product-api-payments" } };
   globalThis.fetch = async address => { asked.push(String(address)); return Response.json([{ number: 1, head: base, base }, { number: 2, head: { repo: { id: 9, full_name: "somebody/payments" } }, base }, { number: 3, head: { repo: null }, base }]); };
   assert.deepEqual(await ownPulls("payments"), [1], "one from outside is no pull request of ours, and neither is one whose repository is gone");
   assert.match(asked[0]!, /\/repos\/pavedroads\/payments\/pulls\?state=all/);

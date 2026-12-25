@@ -1,5 +1,5 @@
-// Which images does this run look at? One, when Pave names one. Otherwise everything that runs, and every card in `images`.
-// node look/plan.ts   reads the folders deployments, clusters and images, as they stand on main. Writes `everything`, `at`, `numbers` and `list` for the jobs that follow.
+// Which images does this run look at? One, when Pave names one. Otherwise everything that runs, and every card in `platform-images`.
+// node look/plan.ts   reads the folders platform-deployments, platform-clusters and platform-images, as they stand on main. Writes `everything`, `at`, `numbers` and `list` for the jobs that follow.
 // What runs is public, so the list is printed. The one image that Pave asks about is not: with it a stranger could tell a no from a yes.
 import { appendFileSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -14,7 +14,7 @@ const TOGETHER = 15; // so many images of others in one job, because looking for
 
 const yaml = (folder: string): string[] => existsSync(folder) ? readdirSync(folder, { withFileTypes: true }).filter(one => one.isFile() && one.name.endsWith(".yaml")).map(one => join(folder, one.name)).sort() : [];
 
-/** `deployments/apps/<app>/<environment>.yaml`: every place, also development, because the next version for production stands there already. */
+/** `platform-deployments/apps/<app>/<environment>.yaml`: every place, also development, because the next version for production stands there already. */
 function cells(folder: string): Asked[] {
   const apps = join(folder, "apps");
   if (!existsSync(apps)) return [];
@@ -72,7 +72,7 @@ const cards = (folder: string): Asked[] => yaml(folder).map(file => readFileSync
 
 /** Everything of ours. A name in our registry that no repository of ours builds is on the list too: then nobody can prove where it comes from, and Security hears of it. */
 export function everything(folders: { deployments: string; clusters: string; images: string }): Asked[] {
-  const theirs = built(folders.clusters), all = [...cells(folders.deployments), ...programs(folders.clusters).map(one => theirs.includes(one.name) ? { ...one, repository: "clusters" } : one), ...cards(folders.images)];
+  const theirs = built(folders.clusters), all = [...cells(folders.deployments), ...programs(folders.clusters).map(one => theirs.includes(one.name) ? { ...one, repository: "platform-clusters" } : one), ...cards(folders.images)];
   return [...new Map(all.map(one => [`${one.name}@${one.image}`, one])).entries()].sort(([a], [b]) => a < b ? -1 : 1).map(([, one]) => one);
 }
 
@@ -90,8 +90,8 @@ async function lookedToday(): Promise<boolean> {
 }
 
 if (import.meta.main) {
-  const one = oneImage(readEvent()), done = !one && process.env["GITHUB_EVENT_NAME"] === "schedule" && await lookedToday(), clusters = "clusters";
-  const ours = one || done ? [] : everything({ deployments: "deployments", clusters, images: "images" }), rest = one || done ? [] : others(clusters, ours), names = (list: Asked[]): string => list.map(each => `${each.name}@${each.image}`).join("\n");
+  const one = oneImage(readEvent()), done = !one && process.env["GITHUB_EVENT_NAME"] === "schedule" && await lookedToday(), clusters = "platform-clusters";
+  const ours = one || done ? [] : everything({ deployments: "platform-deployments", clusters, images: "platform-images" }), rest = one || done ? [] : others(clusters, ours), names = (list: Asked[]): string => list.map(each => `${each.name}@${each.image}`).join("\n");
   console.log(one ? "One image, because Pave asked." : done ? "Pave's round has looked at everything today, so there is nothing to do." : `Everything of ours that runs, and every image that we may build on: ${ours.length}\n${names(ours)}\nWhat others made and we run, looked at for known flaws: ${rest.length}\n${names(rest)}`);
   appendFileSync(process.env["GITHUB_OUTPUT"]!, `needed=${!done}\neverything=${!one && !done}\nat=${new Date().toISOString()}\nnumbers=${JSON.stringify(one ? ["0"] : jobs(ours.length, rest.length))}\nlist=${JSON.stringify([...ours, ...rest])}\n`);
 }
