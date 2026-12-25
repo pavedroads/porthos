@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Lists } from "../../shared/lists.ts";
+import { identityOf, signerOf } from "../../shared/names.ts";
 import { type Ask, checkProofs } from "../proofs.ts";
 
 const image = `sha256:${"a".repeat(64)}`, other = `sha256:${"b".repeat(64)}`, base = `sha256:${"c".repeat(64)}`;
@@ -27,6 +28,7 @@ const why = async (name: string, records: Record[]): Promise<string | null> => (
 test("Pushed by hand", async () => {
   assert.equal(await why("refunds", []), "build-record");
   assert.equal(await why("refunds", signedBy("v1.0.0").slice(0, 1)), "parts-list", "a build record, but no list of its parts");
+  assert.equal(await why("refunds", signedBy("v1.0.0").map(one => ({ ...one, predicate: { packages: [] } }))), "parts-list", "a list that does not name the base");
   assert.equal(await why("refunds", signedBy("v1.0.0", { image: other })), "build-record", "the record of another image");
   assert.equal(await why("refunds", signedBy("v1.0.0", { repository: "pavedroads/payments" })), "build-record", "built from another repository of ours");
   assert.equal(await why("refunds", signedBy("v1.0.0", { ref: "refs/heads/try" })), "build-record", "built from a branch");
@@ -39,6 +41,12 @@ test("A version nobody has added", async () => {
   assert.equal(await why("refunds", signedBy("v1.2.0")), "build-record");
   assert.equal(await why("refunds", signedBy("v1.0.0-more")), "build-record", "the pattern goes to the last letter");
   assert.equal(await why("refunds", signedBy("v1.0.0", { signer: "https://github.com/pavedroads/workflows/.github/workflows/app.yml@refs/heads/main" })), "build-record");
+});
+
+test("the pattern for a signer goes from the first letter to the last, and a point is a point", () => {
+  const fits = (signer: string): boolean => new RegExp(identityOf(signerOf("refunds")!, ["v1.0.0"])).test(signer), good = "https://github.com/pavedroads/workflows/.github/workflows/app.yml@refs/tags/v1.0.0";
+  assert.deepEqual([good, `${good}-more`, `https://example.com/${good}`, good.replace("v1.0.0", "v1x0.0"), good.replace("app.yml", "tool.yml")].map(fits), [true, false, false, false, false]);
+  assert.ok(!new RegExp(identityOf(signerOf("refunds")!, [])).test(good), "no version on the list, no image");
 });
 
 test("an image of our shared build is opened, and so is our copy", async () => {

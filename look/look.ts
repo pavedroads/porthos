@@ -65,7 +65,7 @@ if (import.meta.main) {
   console.log("Fetching the lists. Checking where the image comes from. Opening it in a container without a network.");
   let answer: Answer;
   try { answer = await look(name, image); } catch { answer = nothing({ name, image }, "not-looked", "broken"); }
-  const lock = (await handedOver("key", 10)).toString("utf8").trim();
+  const lock = (await handedOver("key", started + 40 * 60_000)).toString("utf8").trim();
   mkdirSync("work/answer", { recursive: true });
   writeFileSync("work/answer/answer", seal(JSON.stringify(answer), lock, `${process.env["GITHUB_RUN_ID"]} ${number}`));
   await evenOut(started, 3);

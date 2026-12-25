@@ -6,14 +6,25 @@ export type Row = { number: number; title: string; body: string; state: "open" |
 
 export class StandIn {
   issues: Row[] = [];
+  /** Like GitHub, the list shows a new issue late: only after so many calls. One issue alone is there at once. */
+  late = 0;
+  born = new Map<number, number>();
   labels = new Map<string, string>();
   calls: string[] = [];
 
   /** Somebody opens an issue. Without a name it is Porthos itself. */
   open(title: string, body: string, labels: string[] = [], login = US, type = "Bot"): Row {
-    const row: Row = { number: this.issues.length + 1, title, body, state: "open", labels: labels.map(name => ({ name })), user: { login, type } };
+    const row: Row = { number: Math.max(0, ...this.issues.map(one => one.number), ...this.gone) + 1, title, body, state: "open", labels: labels.map(name => ({ name })), user: { login, type } };
     this.issues.push(row);
+    this.born.set(row.number, this.calls.length);
     return row;
+  }
+
+  /** The owner deletes an issue for good. Its number never comes back. */
+  gone = new Set<number>();
+  delete(number: number): void {
+    this.issues = this.issues.filter(one => one.number !== number);
+    this.gone.add(number);
   }
 
   call: Call = async (method, path, body: any) => {
@@ -24,10 +35,12 @@ export class StandIn {
     if (label && method === "DELETE") return { status: this.labels.delete(label) ? 204 : 404, json: undefined };
     if (method === "GET" && rest.startsWith("/issues?")) {
       const page = Number(new URLSearchParams(rest.split("?")[1]).get("page"));
-      return { status: 200, json: structuredClone(this.issues.slice((page - 1) * 100, page * 100)) };
+      const known = this.issues.filter(one => this.calls.length - this.born.get(one.number)! >= this.late);
+      return { status: 200, json: structuredClone(known.slice((page - 1) * 100, page * 100)) };
     }
     if (method === "POST" && rest === "/issues") return { status: 201, json: this.open(body.title, body.body, body.labels) };
-    const row = this.issues[Number(number) - 1];
+    const row = this.issues.find(one => one.number === Number(number));
+    if (method === "GET" && number) return row ? { status: 200, json: structuredClone(row) } : { status: this.gone.has(Number(number)) ? 410 : 404, json: {} };
     if (method === "PATCH" && row) {
       for (const key of ["title", "body", "state"] as const) if (body[key] !== undefined) row[key] = body[key];
       if (body.labels) row.labels = body.labels.map((name: string) => ({ name }));

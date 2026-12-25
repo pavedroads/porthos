@@ -13,9 +13,9 @@ async function github(path: string): Promise<Response> {
   return answer;
 }
 
-/** Waits until another job of this run has handed over `name`, and gives back the one file in it. */
-export async function handedOver(name: string, minutes: number): Promise<Buffer> {
-  const run = `/repos/${need("GITHUB_REPOSITORY")}/actions/runs/${need("GITHUB_RUN_ID")}/artifacts?name=${name}&per_page=5`, end = Date.now() + minutes * 60_000;
+/** Waits until another job of this run has handed over `name`, and gives back the one file in it. `end` is the moment to give up. */
+export async function handedOver(name: string, end: number): Promise<Buffer> {
+  const run = `/repos/${need("GITHUB_REPOSITORY")}/actions/runs/${need("GITHUB_RUN_ID")}/artifacts?name=${name}&per_page=5`;
   for (;;) {
     try {
       const { artifacts } = await (await github(run)).json() as { artifacts: { name: string; expired: boolean; archive_download_url: string }[] };
@@ -28,8 +28,8 @@ export async function handedOver(name: string, minutes: number): Promise<Buffer>
     } catch (error) {
       if (Date.now() > end) throw error;
     }
-    if (Date.now() > end) throw new Error(`nobody handed over "${name}" in ${minutes} minutes`);
-    await sleep(8_000);
+    if (Date.now() > end) throw new Error(`nobody handed over "${name}"`);
+    await sleep(15_000); // GitHub answers 1,000 questions an hour for one repository
   }
 }
 

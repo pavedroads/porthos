@@ -84,10 +84,10 @@ if (import.meta.main && process.argv[2] === "key") {
   const payload = readEvent(), one = oneImage(payload), images = one ? [one] : JSON.parse(process.env["LIST"] || "[]") as Asked[];
   const open = readFileSync(join(process.env["RUNNER_TEMP"]!, "open"), "utf8"), lists = readLists("guardrails", "images"), api = caller(process.env["GH_TOKEN"]!);
   console.log("Waiting for the answer of the job that opens the image.");
-  const answers: Answer[] = [];
+  const answers: Answer[] = [], end = Date.now() + (one ? 45 : 75) * 60_000; // one end for all: an answer that never comes must not use up the time of the others
   for (const [number, asked] of images.entries()) {
     try {
-      answers.push(readAnswer(unseal(await handedOver(`answer-${number}`, 30), open, `${process.env["GITHUB_RUN_ID"]} ${number}`), asked));
+      answers.push(readAnswer(unseal(await handedOver(`answer-${number}`, end), open, `${process.env["GITHUB_RUN_ID"]} ${number}`), asked));
     } catch {
       answers.push(nothing(asked, "not-looked", "broken")); // no answer, or one that does not fit the form
     }
