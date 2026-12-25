@@ -49,9 +49,9 @@ export async function keysInHistory(address: string, work: string): Promise<Code
   return [...found.values()];
 }
 
-/** A repository made on the spot: one key that was taken out again a commit later, and one on a branch that nobody remembers. */
-export function writeTestRepository(folder: string): { old: string; forgotten: string } {
-  mkdirSync(folder, { recursive: true });
+/** A repository made on the spot: one key that stands there now, one that was taken out again a commit later, and one on a branch that nobody remembers. */
+export function writeTestRepository(folder: string): { now: string; old: string; forgotten: string } {
+  mkdirSync(join(folder, "tests"), { recursive: true });
   const { cloud, hub } = falseKeys();
   const commit = (file: string, text: string): string => {
     writeFileSync(join(folder, file), text);
@@ -60,13 +60,13 @@ export function writeTestRepository(folder: string): { old: string; forgotten: s
     return git(folder, ["rev-parse", "HEAD"]).toString("latin1").trim();
   };
   git(folder, ["init", "--quiet", "--initial-branch", "main"]);
-  commit("README.md", "a test\n");
+  const now = commit("tests/now.env", `HUB=${falseKeys().hub}\n`);
   const old = commit("settings.env", `HUB=${hub}\n`);
   commit("settings.env", "HUB=\n");
   git(folder, ["switch", "--quiet", "--create", "forgotten"]);
   const forgotten = commit("cloud.env", `AWS_ACCESS_KEY_ID=${cloud}\n`);
   git(folder, ["switch", "--quiet", "main"]);
-  return { old, forgotten };
+  return { now, old, forgotten };
 }
 
 async function repositories(): Promise<string[]> {
@@ -85,7 +85,7 @@ if (import.meta.main) {
   let works = false;
   try {
     const made = writeTestRepository(join(work, "test")), found = await keysInHistory(join(work, "test"), join(work, "test-look"));
-    works = [made.old, made.forgotten].every(commit => found.some(key => key.commit === commit));
+    works = Object.values(made).every(commit => found.some(key => key.commit === commit));
   } catch { /* then no repository counts as looked at */ }
   for (const name of all) {
     let keys: CodeKey[] | undefined;

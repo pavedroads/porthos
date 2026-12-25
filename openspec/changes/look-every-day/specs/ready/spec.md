@@ -14,7 +14,7 @@ After a look that found nothing against a release, Porthos SHALL sign "ready" fo
 - **THEN** it signs "ready", and the finding says that 9 days are left
 
 ### Requirement: Signed only when Pave asks
-Porthos SHALL sign only when Pave asks about one image. The daily look SHALL sign nothing: its answer stands on the app's page, "ready, looked at 06:00", behind the sign-in. So a missing signature tells a stranger nothing.
+Porthos SHALL sign only when Pave asks about one image. The daily look SHALL sign nothing: its answer stands on the app's page, "ready, looked at 06:00", behind the sign-in. So a missing signature does not tell a stranger why it is missing.
 
 #### Scenario: An ordinary morning
 - **WHEN** Porthos has looked at everything that runs

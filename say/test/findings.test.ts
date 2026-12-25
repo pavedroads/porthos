@@ -19,11 +19,11 @@ test("One flaw under five apps", async () => {
 });
 
 test("Half past three", async () => {
-  const world = new World();
-  await world.say(five(), "2026-12-24", { whole: true });
-  for (const [n, app] of apps.entries()) {
-    assert.equal(world.findings().length, 1, `${app} still has it`);
-    await world.say([answer(app, images[n]!)], "2026-12-25");
+  const world = new World(), mended = apps.map((app, n) => answer(app, digest(String(n + 1))));
+  await world.say(five(), "2026-12-20", { whole: true });
+  for (let live = 1; live <= 5; live++) {
+    assert.equal(world.findings().length, 1, `${apps[live - 1]} still has it`);
+    await world.say([...mended.slice(0, live), ...five().slice(live)], `2026-12-${20 + live}`, { whole: true }); // one more old image is out of production
   }
   assert.equal(world.findings().length, 0);
   assert.equal(world.findings("closed").length, 1);

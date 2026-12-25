@@ -36,6 +36,7 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 
 - [Porthos is wrong, and holds every release up] → One person from Security gives an app time the same day, and two of them mend Porthos.
 - [Porthos was taken over and finds nothing] → The test image shows it the next time. Until then the reader, the waiting days for new packages and the 10% of a release still stand.
+- [A "ready" is a public signature, and what stands in staging is public too] → Whoever takes the digest from there sees that a "ready" is missing, and an hour later they can guess that Porthos did not say yes. They never see why. To hide that as well, a no would need a signature that looks the same, and both would have to lie in `porthos-results`.
 - [Strangers can look at our public images too] → 14 days are the limit and not the plan. `upkeep` starts in the same hour.
 - [The pull request with the fix shows that there was a flaw] → The fix is public by then. Its text says what moves, and not how to attack.
 - [On GitHub's free plan `porthos-results` has no rules] → Porthos writes each finding anew at every look, from what it sees. Only the line of an exception stays.

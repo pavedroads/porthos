@@ -3,39 +3,52 @@
 ## 1. Try first what nobody has tried
 
 - [ ] 1.1 Start a run through the App `pave`. (The sign-in without a key passed on 25 December for the right file, branch and event, and was refused for any other. Since that day GitHub trusts `look.yml` on `main`, and the App `porthos` sits in `porthos` and `porthos-results` only.) First, by hand, by the owner, in the browser: take the line from our test away. See that the run writes one issue, and that the same workflow on a branch gets no right.
+  - Seen: Pave started the run, it wrote its findings, and a branch got no token (401), also under the same file name. Open: the owner takes the line of the first trial away.
 - [ ] 1.2 Look at two images on request, a clean one and one with an old flaw. Measure the time: the test passes when each answer is there within 30 minutes. See that nobody can tell the two runs apart from outside.
-- [ ] 1.3 Sign "ready" in the second job. See that a check with our signer accepts it, and refuses one from a branch, one from another repository and one for another image.
-- [ ] 1.4 Take one signature back by its number. See that whoever asks GitHub finds no "ready" any more, that the build record of the same image is still there, and write down how long it takes.
-- [ ] 1.5 Open an image in a container without a network, on GitHub's machine. A test file in it tries to call out, to find a sign-in and to write into the repository. See that it can do none of the three.
+  - Seen: 5 minutes each, and the two runs are the same line for line. Open: the "ready" itself is public, see Risks in the design.
+- [x] 1.3 Sign "ready" in the second job. See that a check with our signer accepts it, and refuses one from a branch, one from another repository and one for another image.
+- [x] 1.4 Take one signature back by its number. See that whoever asks GitHub finds no "ready" any more, that the build record of the same image is still there, and write down how long it takes.
+  - 4.7 seconds after the writing job began. Whoever signs in sees it at once, everybody else within a minute.
+- [x] 1.5 Open an image in a container without a network, on GitHub's machine. A test file in it tries to call out, to find a sign-in and to write into the repository. See that it can do none of the three.
 
 ## 2. The look
 
-- [ ] 2.1 Check the proofs first. The test offers an image without a build record, one with the record of another image, one from a build version that is not on the list, and one of our copies. See that only the copy is opened, and that Security is told of the others.
-- [ ] 2.2 Write the form of the short answer between the two jobs. The test hands over an answer that is too long, one with a field too many, and one about another image. The second job refuses all three.
+- [x] 2.1 Check the proofs first. The test offers an image without a build record, one with the record of another image, one from a build version that is not on the list, and one of our copies. See that only the copy is opened, and that Security is told of the others.
+- [x] 2.2 Write the form of the short answer between the two jobs. The test hands over an answer that is too long, one with a field too many, and one about another image. The second job refuses all three.
 - [ ] 2.3 Look for known flaws, in five images whose flaws we know: in a package of the app, in Debian, in Java, in none, and one that no list can read. Compare what comes out with what we know.
-- [ ] 2.4 Look for keys. Put a false key into an image, a file, an old commit and a forgotten branch. See that all four are found, and that no run and no finding shows the key.
+  - Seen: a package of an app, Debian, and an image without a flaw. Open: Java, and one that no list can read.
+- [x] 2.4 Look for keys. Put a false key into an image, a file, an old commit and a forgotten branch. See that all four are found, and that no run and no finding shows the key.
 - [ ] 2.5 Look for mistakes in our own code. Put a known kind into a test repository, such as a question to a database that is put together from what a caller typed. See that it is found and holds no release up. Then look at all our repositories, and write down how many findings were wrong.
+  - Not begun.
 - [ ] 2.6 Look at everything that runs, when `pave/clock` starts it. Compare its list with `deployments` and with the package of the clusters: not one image is missing. Move a name in a test registry, and see that Security is told.
+  - Seen: Pave's clock started it, and 16 images and 19 repositories were looked at. A moved name is found in a test. Open: the comparison with the package of the clusters, because we read their repository.
 - [ ] 2.7 Put the test image first. Then take the list away, use one that is three days old, and break a run off. See "not looked" each time, and that no finding closes.
-- [ ] 2.8 Read a whole run as a stranger: its lines, its files, its names, how long each part took. See that nothing says which app has a flaw.
+  - Seen: a missing list and one of three days, "not looked" both times, and no finding closes. Open: a run that is broken off.
+- [x] 2.8 Read a whole run as a stranger: its lines, its files, its names, how long each part took. See that nothing says which app has a flaw.
+  - Each of 32 looks took 180 seconds, and nothing but random numbers and checksums differs.
 - [ ] 2.9 Let another repository use the first job alone, as `images/copies` needs it. See in a test repository that it finds the flaw in a base there, with no right to write or sign.
+  - `look/alone.ts` is there and was tried from a desktop. Open: the run of `images` that uses it.
 
 ## 3. Ready
 
-- [ ] 3.1 Write what stops a "ready": a flaw past its limit, a key, a base that has ended or left the list, and what Security blocked: an image, a base, a build version. The test plays each one, the day before its limit and the day after, with an exception and without. See that E-12 does not help a second flaw in `payouts`, not even when Pave says so.
+- [x] 3.1 Write what stops a "ready": a flaw past its limit, a key, a base that has ended or left the list, and what Security blocked: an image, a base, a build version. The test plays each one, the day before its limit and the day after, with an exception and without. See that E-12 does not help a second flaw in `payouts`, not even when Pave says so.
 - [ ] 3.2 Let it end. Set the clock of a test 49 hours on, and see that Porthos looks again before anybody can say yes.
+  - Seen in a test: after 48 hours it counts no more. Open: Pave asks again by itself.
 - [ ] 3.3 Take it back. In a test, put a flaw of a "ready" image onto the list of flaws in use. See that the next look takes the signature back, and that a yes gives no permit.
+  - Seen at GitHub: the signature is gone after a flaw in use was found. Open: the yes that gives no permit, together with `pave-approval`.
 - [ ] 3.4 Sign in its place with the test keys of two people, together with `guardrails/approval`. See that one alone is refused, two without Security too, and also two after a no, which `pave-approval` reads itself in `porthos-results`. See that this image is the first one when Porthos is back.
 - [ ] 3.5 Write the page "Porthos does not answer". See that Daniel can follow it without asking anybody.
 
 ## 4. Findings
 
 - [ ] 4.1 Keep one finding for one flaw. The test finds the same flaw in five apps, on two days: there is one issue, with five names. Close it by hand, and see it open again after the next look. Write one by hand, and one with the token that a person gets at our sign-in, and see that Pave believes neither.
-- [ ] 4.2 Read the limits from the card of SEC-04. Set the clock of a test to the day a fix came, to day 14 and to day 15, and see "ready" twice, and then a no.
+  - Seen in tests, and at GitHub for one image on two runs. Open: a person's token from our sign-in, together with Pave.
+- [x] 4.2 Read the limits from the card of SEC-04. Set the clock of a test to the day a fix came, to day 14 and to day 15, and see "ready" twice, and then a no.
 - [ ] 4.3 Tell whoever can mend it. See that a flaw in a base goes to Platform, one in a package to its team, that `upkeep` starts within the hour, and that one message is waiting at nine.
 - [ ] 4.4 Show the findings on each app's page (`pave/portal-pages`). See that Ines sees those of `merchant-app` only, and that somebody who is not signed in sees none.
-- [ ] 4.5 Let it close. Take one old image after the other out of production, and see that the finding closes with the fifth, and not before.
+- [x] 4.5 Let it close. Take one old image after the other out of production, and see that the finding closes with the fifth, and not before.
 - [ ] 4.6 Find a real key of a test service in an old commit. Delete the line, and see that the finding stays open. Change the key, let somebody from Security try the old one, and see that it closes only then.
+  - Seen in tests. Open: a real key of a test service.
 - [ ] 4.7 Write the pages "You have a finding" and "A key got out". See that somebody from a team can follow each one without help.
 
 ## 5. All of it together
