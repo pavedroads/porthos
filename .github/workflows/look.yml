@@ -53,7 +53,7 @@ jobs:
     if: needs.plan.outputs.numbers != '[]'
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 4 # only the daily round has more than one image. GitHub gives the whole organisation 20 jobs at once, and somebody's release may be waiting
       matrix:
         number: ${{ fromJSON(needs.plan.outputs.numbers) }}
     runs-on: ubuntu-26.04
