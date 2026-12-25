@@ -155,9 +155,11 @@ if (import.meta.main && process.argv[2] === "key") {
   let code: CodeAnswer | undefined;
   if (!one) try { code = readCodeAnswer(unseal(await handedOver("answer-code", end), open, `${process.env["GITHUB_RUN_ID"]} code`), { from: Date.parse(began), to: Date.now() }); } catch { /* not looked at, and that makes this run red */ }
   const started = Date.now();
-  let written = true;
-  try {
-    const app = caller(await appToken()), files = Object.fromEntries(images.map(each => [placeOf(each.name, each.image), each.files ?? []]));
+  // Whether GitHub takes this run for the App is the same whatever came out. So this one reason may stand here, and nobody has to guess it.
+  const token = await appToken().catch((error: Error) => { console.log(error.message); });
+  let written = token !== undefined;
+  if (token) try {
+    const app = caller(token), files = Object.fromEntries(images.map(each => [placeOf(each.name, each.image), each.files ?? []]));
     await sayAll(answers, {
       lists, results: Object.assign(new Results(app), { handbook: handbookIn("specs"), homes: lists.homes }), now: new Date(), ...(one ? {} : { whole: { at: began } }), files, code, exception: payload.exception,
       signer: { sign: async statement => publish(api, await signStatement(statement)), takeBack: number => takeBack(app, number), there: digest => readyAt(app, digest) },
