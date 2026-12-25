@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The short answer that the job which opens an image hands to the job which can sign",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "image", "state", "why", "looked", "build", "base", "flaws", "keys", "more"],
+  "properties": {
+    "name": {"type": "string", "pattern": "^(images/)?[a-z0-9][a-z0-9-]{0,39}$"},
+    "image": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "state": {"enum": ["looked", "no-proof", "not-looked"]},
+    "why": {"enum": [null, "name", "build-record", "parts-list", "copy", "list-missing", "list-too-old", "test-missed", "cannot-fetch", "cannot-read", "too-much", "broken"]},
+    "looked": {"type": "string", "pattern": "^20\\d\\d-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d{3})?Z$"},
+    "build": {"type": ["string", "null"], "pattern": "^v\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}$"},
+    "base": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["name", "digest"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.-]{0,39}$"},
+        "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+      }
+    },
+    "flaws": {
+      "type": "array",
+      "maxItems": 400,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "package", "version", "in", "serious", "attacked", "fix", "since"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Z][A-Za-z0-9-]{4,39}$"},
+          "package": {"type": "string", "pattern": "^[A-Za-z0-9@._+/:~-]{1,120}$"},
+          "version": {"type": "string", "pattern": "^[A-Za-z0-9@._+/:~-]{1,80}$"},
+          "in": {"enum": ["base", "app"]},
+          "serious": {"type": "boolean"},
+          "attacked": {"type": "boolean"},
+          "fix": {"type": ["string", "null"], "pattern": "^[A-Za-z0-9@._+/:~-]{1,80}$"},
+          "since": {"type": ["string", "null"], "pattern": "^20\\d\\d-\\d\\d-\\d\\d$"}
+        }
+      }
+    },
+    "keys": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "at"],
+        "properties": {
+          "kind": {"type": "string", "pattern": "^[a-z0-9-]{1,60}$"},
+          "at": {"type": "string", "pattern": "^[A-Za-z0-9@._+/:~ ()-]{1,300}$"}
+        }
+      }
+    },
+    "more": {"type": "integer", "minimum": 0, "maximum": 1000000}
+  }
+}

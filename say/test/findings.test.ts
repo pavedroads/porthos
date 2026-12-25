@@ -1,0 +1,90 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { CHANGED, readFinding } from "../findings.ts";
+import { World, answer, digest, flaw } from "./play.ts";
+
+const apps = ["refunds", "payments", "ledger", "payouts", "merchant-app"], images = ["a", "b", "c", "d", "e"].map(digest);
+const five = (change = {}) => apps.map((app, n) => answer(app, images[n]!, { flaws: [flaw(change)] }));
+
+test("One flaw under five apps", async () => {
+  const world = new World();
+  await world.say(five(), "2026-12-24", { whole: true });
+  await world.say(five(), "2026-12-25", { whole: true });
+  assert.equal(world.findings().length, 1, "found again, it opens no second one");
+  const [finding] = world.findings();
+  assert.equal(finding!.title, "CVE-2026-1234 in openssl");
+  for (const app of apps) assert.match(finding!.body, new RegExp(`\`${app}@`));
+  assert.equal(readFinding(finding!.body)!.lastDay, "2027-01-03");
+});
+
+test("Half past three", async () => {
+  const world = new World();
+  await world.say(five(), "2026-12-24", { whole: true });
+  for (const [n, app] of apps.entries()) {
+    assert.equal(world.findings().length, 1, `${app} still has it`);
+    await world.say([answer(app, images[n]!)], "2026-12-25");
+  }
+  assert.equal(world.findings().length, 0);
+  assert.equal(world.findings("closed").length, 1);
+});
+
+test("an image that runs no more leaves the finding with the daily round", async () => {
+  const world = new World();
+  await world.say(five({ since: "2026-11-01" }), "2026-12-24", { whole: true });
+  assert.equal(readFinding(world.findings()[0]!.body)!.holds.length, 5);
+  await world.say(five({ since: "2026-11-01" }).slice(0, 2), "2026-12-25", { whole: true });
+  const finding = readFinding(world.findings()[0]!.body)!;
+  assert.deepEqual([Object.keys(finding.images).sort(), finding.holds], [["payments@bbbbbbbbbbbb", "refunds@aaaaaaaaaaaa"], images.slice(0, 2)]);
+});
+
+test("what somebody closed or changed by hand is right again after the next look", async () => {
+  const world = new World();
+  await world.say(five({ since: "2026-11-01" }), "2026-12-24", { whole: true });
+  const [finding] = world.findings();
+  Object.assign(finding!, { state: "closed", title: "nothing to see", labels: [] });
+  await world.say([answer("refunds", images[0]!, { flaws: [flaw({ since: "2026-11-01" })] })]);
+  assert.equal(finding!.state, "open");
+  assert.equal(finding!.title, "CVE-2026-1234 in openssl");
+  assert.deepEqual(finding!.labels.map(label => label.name), ["finding", "holds"]);
+});
+
+test("only what Porthos wrote is believed", async () => {
+  const world = new World();
+  await world.say([answer("refunds", images[0]!, { flaws: [flaw()] })], "2026-12-24");
+  const real = world.findings()[0]!;
+  world.github.issues.length = 0;
+  world.github.open(real.title, real.body, ["finding"], "somebody", "User");
+  world.github.open(real.title, real.body, ["finding"], "pavedroads-pave[bot]", "Bot");
+  await world.say([answer("refunds", images[0]!, { flaws: [flaw()] })]);
+  assert.equal(world.findings().filter(one => one.user.login === "pavedroads-porthos[bot]").length, 1, "Porthos writes its own");
+  assert.ok(world.github.issues.slice(0, 2).every(one => one.state === "open"), "and leaves what others wrote alone");
+});
+
+test("a finding that was written twice is one again after the next look", async () => {
+  const world = new World();
+  await world.say([answer("refunds", images[0]!, { flaws: [flaw()] })], "2026-12-24");
+  const [first] = world.findings();
+  world.github.open(first!.title, first!.body, ["finding"]);
+  await world.say([answer("refunds", images[0]!, { flaws: [flaw()] })]);
+  assert.deepEqual(world.github.issues.filter(one => one.state === "open" && one.title === first!.title).map(one => one.number), [first!.number]);
+});
+
+test("two runs at once write one finding", async () => {
+  const world = new World();
+  await Promise.all(five().map(one => world.say([one])));
+  assert.equal(world.findings().length, 1);
+  assert.equal(Object.keys(readFinding(world.findings()[0]!.body)!.images).length, 5);
+  assert.equal(world.github.labels.size, 0, "the pen was given back");
+});
+
+test("The key of the card processor", async () => {
+  const world = new World(), key = { kind: "stripe-secret-token", at: "/app/config.json:3" };
+  await world.say([answer("payments", images[1]!, { keys: [key] })], "2026-12-24");
+  await world.say([answer("payments", images[1]!)], "2026-12-25");
+  const [finding] = world.findings();
+  assert.ok(finding, "it stays open although the key is gone from the image");
+  assert.match(finding.body, /get a new one, and end the old one/);
+  finding.labels.push({ name: CHANGED });
+  await world.say([answer("payments", images[1]!)], "2026-12-26");
+  assert.equal(world.findings().length, 0, "somebody from Security has seen that the old one is refused");
+});
