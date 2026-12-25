@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { folder } from "../../shared/test/folder.ts";
-import { bring, layersOf, movedTo } from "../image.ts";
+import { bring, layersOf, manifestOf, movedTo } from "../image.ts";
 import { writeImage } from "../test-image.ts";
 
 const TYPE = "application/vnd.oci.image.manifest.v1+json";
@@ -19,7 +19,7 @@ async function registry(t: TestContext, change: Record<string, string> = {}): Pr
     const [, kind, name = ""] = request.url!.match(/^\/v2\/pavedroads\/refunds\/(manifests|blobs)\/(.+)$/) ?? [], digest = name === "v1.0.0" ? image : name;
     if (request.url!.startsWith("/token")) return void response.end('{"token":"for-everybody"}');
     if (!request.headers.authorization) return void response.writeHead(401, { "www-authenticate": `Bearer realm="http://${request.headers.host}/token",service="here"` }).end();
-    const text = change[digest === image ? "image" : digest === layer ? "layer" : ""] ?? (kind && /^sha256:[0-9a-f]{64}$/.test(digest) ? readFileSync(join(files, "blobs/sha256", digest.slice(7))) : undefined);
+    const text = change[digest === image ? "image" : digest === layer ? "layer" : ""] ?? (kind && /^sha256:[0-9a-f]{64}$/.test(digest) && existsSync(join(files, "blobs/sha256", digest.slice(7))) ? readFileSync(join(files, "blobs/sha256", digest.slice(7))) : undefined);
     if (text === undefined) return void response.writeHead(404).end();
     response.writeHead(200, { "content-type": TYPE }).end(text);
   });
@@ -50,4 +50,21 @@ test("a name that leads to another image is noticed", async t => {
   assert.equal(await movedTo("pavedroads/refunds", "v1.0.0", image, address), null);
   assert.equal(await movedTo("pavedroads/refunds", "v1.0.0", other, address), image);
   await assert.rejects(movedTo("pavedroads/refunds", "v9.9.9", image, address), /404/);
+});
+
+test("an image that lies under another name is one thing, and a registry that does not answer is another", async t => {
+  const { address, image } = await registry(t), other = `sha256:${"b".repeat(64)}`;
+  assert.match((await manifestOf("pavedroads/refunds", image, address))!.toString(), /"layers"/);
+  assert.equal(await manifestOf("pavedroads/refunds", other, address), undefined, "there is no such image under this name");
+  let pass = 403;
+  const strict = createServer((request, response) => {
+    if (request.url!.startsWith("/token")) return void response.writeHead(pass).end();
+    response.writeHead(401, { "www-authenticate": `Bearer realm="http://${request.headers.host}/token",service="here"` }).end();
+  });
+  await new Promise<void>(done => { strict.listen(0, "127.0.0.1", done); });
+  t.after(() => strict.close());
+  const ask = (): Promise<unknown> => manifestOf("pavedroads/app-api-refunds", image, `http://127.0.0.1:${(strict.address() as AddressInfo).port}`);
+  assert.equal(await ask(), undefined, "the registry gives no pass for a name that nobody has");
+  for (pass of [429, 500, 503]) await assert.rejects(ask(), new RegExp(`answers ${pass}`), "this says nothing about the image");
+  await assert.rejects(manifestOf("pavedroads/refunds", image, "http://127.0.0.1:1"));
 });

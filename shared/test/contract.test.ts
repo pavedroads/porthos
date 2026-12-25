@@ -2,15 +2,17 @@
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { cpSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { cpSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { wrongWith } from "@pavedroads/specs/evidence";
-import { handbook, plain, site, statements, tools } from "@pavedroads/specs/words";
+import { appRepository, handbook, plain, programs, site, statements, tools } from "@pavedroads/specs/words";
 import { World, answer, digest, flaw } from "../../say/test/play.ts";
+import { readHomes } from "../apps.ts";
 import { HANDBOOK, handbookIn } from "../handbook.ts";
 import { readLists } from "../lists.ts";
 import { folder } from "./folder.ts";
-import { BUILD_RECORD, COPY, PARTS_LIST, READY, signerOf } from "../names.ts";
+import { BUILD_RECORD, COPY, PARTS_LIST, READY } from "../names.ts";
+import { PROGRAMS, signersOf } from "../signers.ts";
 
 const image = digest("a");
 
@@ -30,7 +32,10 @@ test("the names of the statements are those of the contract", () => {
   assert.equal(READY, statements.ready);
   assert.equal(COPY, statements.copy);
   assert.deepEqual([BUILD_RECORD, PARTS_LIST].filter(type => !(Object.values(statements) as string[]).includes(type)), []);
-  for (const name of [...tools, ...plain]) assert.notEqual(signerOf(name)?.kind, "app", `${name} is no app`);
+  const ours = [...tools, ...plain, ...programs], homes = readHomes([...ours, "payments", "app-api-ledger"].map(name => `${name}: platform`).join("\n"));
+  assert.deepEqual([...homes.keys()], ["payments", "ledger"], "neither a tool nor a program of ours is an app");
+  for (const name of ours) assert.notEqual(signersOf(name, homes)[0]?.kind, "app", `${name} is no app`);
+  assert.deepEqual(Object.keys(PROGRAMS).filter(name => !(ours as string[]).includes(name)), [], "the contract keeps the name of each program free");
 });
 
 test("a finding leads to the page of the handbook that opens today, and nobody has to think of Porthos when it moves", async t => {
@@ -57,11 +62,36 @@ test("our readers read the lists of the example company", t => {
   cpSync(join(company, "guardrails"), guardrails, { recursive: true });
   const card = readFileSync(join(guardrails, "rules/sec-04.yaml"), "utf8");
   for (let n = 1; n <= 10; n++) if (![3, 4].includes(n)) writeFileSync(join(guardrails, `rules/sec-${String(n).padStart(2, "0")}.yaml`), card.replace("name: sec-04", `name: sec-${String(n).padStart(2, "0")}`).replace(/^limits:.*\n/m, ""));
-  const lists = readLists(guardrails, join(company, "images"));
+  const lists = readLists(guardrails, join(company, "images"), join(company, "org"));
   assert.deepEqual(lists.versions, { app: ["v1.0.0"], tool: ["v1.0.0"] });
   assert.deepEqual(lists.blocked, ["sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"]);
   assert.deepEqual(lists.days, { serious: 14, attacked: 0 });
   assert.equal(lists.rules["SEC-04"], 3);
   assert.deepEqual(lists.exceptions, [{ rule: "SEC-04", app: "payouts", ends: "2027-04-03", record: "E-12" }]);
   assert.equal(lists.cards.get("node-26")!.ends, "2027-09");
+  assert.deepEqual([...lists.homes.keys()].sort(), ["ledger", "merchant-app", "payments", "payouts", "refunds"]);
+});
+
+test("the names of the repositories are read as the contract writes them", () => {
+  for (const [type, app] of [["api", "payments"], ["web", "merchant-app"], ["custom", "practice-letters"]] as const) {
+    const repository = appRepository(type, app);
+    assert.deepEqual(readHomes(`${repository}: {team: checkout, was: ${app}}`).get(app), { repository, was: app });
+    assert.deepEqual(signersOf(app, readHomes(`${repository}: checkout`)).map(one => one.under), [repository]);
+  }
+});
+
+// One of our jobs may sign. So no job of ours installs a package: they run what stands here, and of the contract one file, at the commit that we have read.
+test("nothing runs in our jobs but our own code and the words of the contract", () => {
+  const root = fileURLToPath(new URL("../..", import.meta.url)), read = (file: string): string => readFileSync(join(root, file), "utf8");
+  const all = ["look", "say", "shared"].flatMap(place => readdirSync(join(root, place)).filter(file => file.endsWith(".ts")).map(file => join(place, file)));
+  const from = (text: string): string[] => [...text.matchAll(/^import .*?"([^"]+)";$/gm)].map(([, name]) => name!).filter(name => !name.startsWith(".") && !name.startsWith("node:"));
+  assert.deepEqual([...new Set(all.flatMap(file => from(read(file))))], ["@pavedroads/specs/words"]);
+  assert.doesNotMatch(readFileSync(fileURLToPath(import.meta.resolve("@pavedroads/specs/words")), "utf8"), /^import |^export .* from |\bimport\(|\brequire\(/m, "and that file brings in no other");
+  // Whoever takes only `look/alone.ts` from here, such as `images`, has no package at all.
+  const needs = (file: string, seen = new Set<string>()): Set<string> => { if (!seen.has(file)) { seen.add(file); for (const [, next] of read(file).matchAll(/^import .*?"(\.[^"]+)";$/gm)) needs(join(dirname(file), next!), seen); } return seen; };
+  assert.deepEqual([...needs("look/alone.ts")].flatMap(file => from(read(file))), []);
+  const commit = (JSON.parse(read("package.json")) as { dependencies: { [name: string]: string } }).dependencies["@pavedroads/specs"]!.split("#")[1];
+  const fetched = [...read(".github/workflows/look.yml").matchAll(/repository: pavedroads\/specs, ref: (\S+), path: (\S+),/g)].map(([, ref, path]) => `${path} ${ref}`);
+  assert.deepEqual(fetched, [...Array(3).fill(`node_modules/@pavedroads/specs ${commit}`), "specs main"], "the workflow takes the commit that package.json names, and reads only one word of the newest one");
+  assert.doesNotMatch(read(".github/workflows/look.yml"), /npm (ci|install)|npx/);
 });

@@ -30,6 +30,8 @@
   - `look/alone.ts` is there and was tried from a desktop. Open: the run of `images` that uses it.
 - [ ] 2.10 Look at what others made. See one entry for each image that has a flaw with a mend, none for the others, and that an image that nobody can read is told. Read five entries against what their makers say. Count that the clusters run nothing that is not on the list.
   - Seen on a desktop, with the programs of `main` and everything that the jobs hand to each other: each of the 56 images was looked at, or told as not looked at. The versions in some of the entries were held against the lists of their makers, and they are right. Whatever ran in the clusters on 25 December was on the list. At GitHub the look at one image, as Pave asks for it, was seen with the same programs. Open: a whole round there. The first one with these images is that of 26 December.
+- [ ] 2.11 Look at an image of an app whose repository has another name than the app. The test offers one from before the new name, one from after it, one in the minute between, one whose build ran while the name changed, and those of other repositories. See that only the first four are opened. Then look at a real one from before and from after.
+  - Seen: the test. The twelve images of apps that ran on 25 December were found and proven with a list in which all repositories have their new names. Open: an image that was really built under a new name, because no repository has one yet.
 
 ## 3. Ready
 
@@ -57,6 +59,8 @@
   - Seen in tests. Open: a real key of a test service.
 - [ ] 4.7 Write the pages "You have a finding" and "A key got out". See that somebody from a team can follow each one without help.
   - Open: "A key got out" is in the handbook. Nobody from a team has followed it yet.
+- [ ] 4.8 Keep the book through a new name. The test finds a key in a repository, gives the repository a new name, and finds the key again: one finding, with its label, and one line. See the same after a real repository got its new name.
+  - Seen: the test, and three rounds on a desktop with a copy of the real book, in which all six repositories of apps got new names: no issue more, none closed or opened, and one line for each repository. Open: a real new name.
 
 ## 5. All of it together
 

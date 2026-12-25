@@ -12,6 +12,38 @@ Before Porthos opens an image that should run, it SHALL check that its proofs (`
 - **WHEN** somebody pushed an image by hand as `refunds`, and Pave asks for a look
 - **THEN** Porthos opens nothing, because nobody can prove where it comes from
 
+### Requirement: An image of an app lies under the name of its repository
+An app has one name for good, such as `payments`, and its repository at GitHub is called `app-api-payments`. GitHub keeps each image under the name that the repository had when it was built. So Porthos SHALL look for an image of an app under the name that `org` gives its repository today, and then under the name before, when `org` gives one (`was`). In everything that Porthos says, an app has its own name.
+
+#### Scenario: Built before the new name
+- **GIVEN** the repository of `payments` got its new name yesterday
+- **WHEN** Pave asks about an image from last week, and about one from today
+- **THEN** Porthos finds the first one under the old name and the second one under the new name, and opens both
+
+#### Scenario: The minute before the new name
+- **WHEN** `org` says the new name already, and GitHub does not know it yet
+- **THEN** Porthos finds the image and its proofs under the old name, and Security hears of nothing
+
+### Requirement: Only the repository of the app counts
+Each proof of an image SHALL say that it was built in the repository of its app: under one of the two names that `org` gives, and with the number that GitHub gives this repository. No other name and no other number SHALL count.
+
+#### Scenario: A build that runs while the name changes
+- **WHEN** the image went out under the old name, and was signed a minute later under the new one
+- **THEN** Porthos opens it, because both are names of one repository
+
+#### Scenario: Built in the repository of another app
+- **WHEN** an image lies under the name of `payments`, and its proofs name the repository of `refunds`
+- **THEN** Porthos opens nothing, because nobody can prove where it comes from
+
+#### Scenario: Somebody takes the old name
+- **GIVEN** the repository of `payments` is called `app-api-payments` now
+- **WHEN** somebody makes a new repository called `payments`, and builds an image there
+- **THEN** Porthos opens nothing, because this repository has another number
+
+#### Scenario: Two repositories for one app
+- **WHEN** two changes of `org` meet, and `loyalty` stands there as `app-api-loyalty` and as `app-web-loyalty`
+- **THEN** nobody looks at an image of `loyalty` until the list is clear again, and Porthos goes on with every other app
+
 ### Requirement: On request, while staging runs
 When Pave asks about one image, the answer SHALL be there before its 30 minutes in staging are over. A new base is looked at in the run that copies it (`images/copies`).
 

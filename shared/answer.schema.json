@@ -3,13 +3,14 @@
   "title": "The short answer that the job which opens an image hands to the job which can sign",
   "type": "object",
   "additionalProperties": false,
-  "required": ["name", "image", "state", "why", "looked", "build", "base", "moved", "flaws", "keys", "more"],
+  "required": ["name", "image", "state", "why", "looked", "under", "build", "base", "moved", "flaws", "keys", "more"],
   "properties": {
     "name": {"type": "string", "pattern": "^((images/)?[a-z0-9][a-z0-9-]{0,39}|[a-z0-9-]+(\\.[a-z0-9-]+)+(/[a-z0-9._-]+)+(:[A-Za-z0-9_.-]{1,128})?)$"},
     "image": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
     "state": {"enum": ["looked", "no-proof", "not-looked"]},
     "why": {"enum": [null, "name", "build-record", "parts-list", "copy", "list-missing", "list-too-old", "test-missed", "cannot-fetch", "cannot-read", "too-much", "broken"]},
     "looked": {"type": "string", "pattern": "^20\\d\\d-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d{3})?Z$"},
+    "under": {"type": ["string", "null"], "pattern": "^(images/)?[a-z0-9][a-z0-9-]{0,39}$"},
     "build": {"type": ["string", "null"], "pattern": "^v\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}$"},
     "base": {
       "type": ["object", "null"],

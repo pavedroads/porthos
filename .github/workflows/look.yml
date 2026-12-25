@@ -44,6 +44,9 @@ jobs:
       - name: Fetch the cards of our images
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {repository: pavedroads/images, ref: main, path: images, persist-credentials: false}
+      - name: Fetch the words that all our programs share # at the commit that package.json names, and never from main: this one is run
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {repository: pavedroads/specs, ref: 30c338ab009e77a0c26a19676883ffa1e2ed7a4e, path: node_modules/@pavedroads/specs, persist-credentials: false}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: 26.15.1, package-manager-cache: false}
       - name: Make the list
@@ -73,6 +76,12 @@ jobs:
       - name: Fetch the cards of our images
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {repository: pavedroads/images, ref: main, path: images, persist-credentials: false}
+      - name: Fetch the names of our repositories
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {repository: pavedroads/org, ref: main, path: org, persist-credentials: false}
+      - name: Fetch the words that all our programs share # at the commit that package.json names, and never from main: this one is run
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {repository: pavedroads/specs, ref: 30c338ab009e77a0c26a19676883ffa1e2ed7a4e, path: node_modules/@pavedroads/specs, persist-credentials: false}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: 26.15.1, package-manager-cache: false}
       - name: Look
@@ -124,7 +133,13 @@ jobs:
       - name: Fetch the cards of our images
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {repository: pavedroads/images, ref: main, path: images, persist-credentials: false}
-      - name: Fetch the words that all our programs share # only the address of our handbook is read there, and nothing in it is run
+      - name: Fetch the names of our repositories
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {repository: pavedroads/org, ref: main, path: org, persist-credentials: false}
+      - name: Fetch the words that all our programs share # at the commit that package.json names, and never from main: this one is run
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {repository: pavedroads/specs, ref: 30c338ab009e77a0c26a19676883ffa1e2ed7a4e, path: node_modules/@pavedroads/specs, persist-credentials: false}
+      - name: Fetch the newest words too # only the address of our handbook is read there, and nothing in it is run
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {repository: pavedroads/specs, ref: main, path: specs, persist-credentials: false}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

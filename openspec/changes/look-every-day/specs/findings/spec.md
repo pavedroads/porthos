@@ -12,6 +12,19 @@ However many apps have a flaw, Porthos SHALL keep one finding for it. It names t
 - **WHEN** Porthos finds a serious flaw in Debian at 06:00, under both our bases
 - **THEN** there is one finding, and it names both bases and all five apps
 
+### Requirement: A new name starts nothing anew
+When a repository gets a new name, all that Porthos has written down about it SHALL count for the new name: the line that says whether somebody looked for keys there, and each finding, with its label. Nothing SHALL be told a second time.
+
+#### Scenario: A key that was found under the old name
+- **GIVEN** Porthos found a key in the history of `payments`, and Security has seen that the old one is refused
+- **WHEN** the repository is called `app-api-payments`, and the next round finds the same key there
+- **THEN** it is the same finding, and it stays closed
+
+#### Scenario: A second repository of the same app
+- **GIVEN** the repository of `payments` is called `app-api-payments` now
+- **WHEN** somebody makes a new repository `payments`, or one called `app-web-payments`, and a key lies there
+- **THEN** it is a finding of its own, and it names the repository in which the key lies
+
 ### Requirement: An image that others made has one entry
 For an image that others made, Porthos SHALL keep one entry for all its flaws, because one thing mends them all: the next version of its maker. It names the image and its version, how many serious flaws have a mend, whether attackers use one, which versions the packages inside need at least, and in one sentence what to do. It goes to Platform and has no last day. Without a flaw that has a mend there SHALL be no entry. It SHALL close by itself when the image is mended or gone.
 

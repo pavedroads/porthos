@@ -1,5 +1,6 @@
 // What a run was asked for. Pave starts it with {app, image} for one image, and with nothing for everything that runs.
 import { readFileSync } from "node:fs";
+import { named } from "./apps.ts";
 import { isDigest, isName, isOthers } from "./names.ts";
 
 /** `version`: the name that this image has in the registry, when a file in `deployments` says so. `repository`: who builds this program, when a tool.yaml says so. An image that others made has its whole name here, such as quay.io/keycloak/keycloak:26.8.4, and `files` are those in the package of the clusters that name it. */
@@ -12,11 +13,11 @@ export function readEvent(file = process.env["GITHUB_EVENT_PATH"] ?? ""): Payloa
   return event.client_payload ?? {};
 }
 
-/** Nothing when everything was asked for. */
+/** Nothing when everything was asked for. Whoever says the name of a repository means the app that lives in it. */
 export function oneImage(payload: Payload): Asked | undefined {
   if (payload.app === undefined && payload.image === undefined) return undefined;
   if (!isName(payload.app) || !isDigest(payload.image)) throw new Error("the ask names no app and no digest");
-  return { name: payload.app, image: payload.image };
+  return { name: named(payload.app), image: payload.image };
 }
 
 /** The image with this number: the one that was asked for, or a line of the list that the first job made (LIST). */

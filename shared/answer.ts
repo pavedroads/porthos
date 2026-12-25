@@ -6,10 +6,10 @@ export type Flaw = { id: string; package: string; version: string; in: "base" | 
 export type Key = { kind: string; at: string; print: string | null };
 export type State = "looked" | "no-proof" | "not-looked";
 export type Why = null | "name" | "build-record" | "parts-list" | "copy" | "list-missing" | "list-too-old" | "test-missed" | "cannot-fetch" | "cannot-read" | "too-much" | "broken";
-/** All that the job which opens an image can say. `moved`: the other image to which the name of this version leads now. `more` counts the flaws that are not serious and that nobody uses. */
+/** All that the job which opens an image can say. `under`: the name under which our registry keeps the image. For an app that is what its repository was called when it was built. `moved`: the other image to which the name of this version leads now. `more` counts the flaws that are not serious and that nobody uses. */
 export type Answer = {
   name: string; image: string; state: State; why: Why; looked: string;
-  build: string | null; base: { name: string; digest: string } | null; moved: string | null; flaws: Flaw[]; keys: Key[]; more: number;
+  under: string | null; build: string | null; base: { name: string; digest: string } | null; moved: string | null; flaws: Flaw[]; keys: Key[]; more: number;
 };
 
 const schema = JSON.parse(readFileSync(new URL("answer.schema.json", import.meta.url), "utf8")) as Schema;
@@ -25,11 +25,13 @@ function checkTime(looked: string, { from, to }: Between): void {
   if (!isMoment(looked) || !(Date.parse(looked) >= from - APART && Date.parse(looked) <= to + APART)) throw new Error("the answer names a time that is not in this run");
 }
 
-/** Reads the text of an answer. It has to fit the form, and to be about the image that was asked for. */
-export function readAnswer(text: string, asked: { name: string; image: string }, between: Between): Answer {
+/** Reads the text of an answer. It has to fit the form, and to be about the image that was asked for. `under`: the names under which our registry may keep it. */
+export function readAnswer(text: string, asked: { name: string; image: string; under: string[] }, between: Between): Answer {
   const answer = JSON.parse(text) as Answer, wrong = misfits(answer, schema);
   if (wrong.length > 0) throw new Error(`the answer does not fit the form: ${wrong.join(", ")}`);
   if (answer.name !== asked.name || answer.image !== asked.image) throw new Error("the answer is about another image");
+  // Nobody signs for a place that the answer made up. For an image that others made there is no such place.
+  if (answer.under === null ? answer.state === "looked" && asked.under.length > 0 : !asked.under.includes(answer.under)) throw new Error("the answer names no place where this image can lie");
   checkTime(answer.looked, between);
   if (!answer.flaws.every(({ since }) => since === null || (isDay(since) && Date.parse(since) <= between.to + 86_400_000))) throw new Error("the answer names a day that does not exist or has not come yet");
   if ((answer.state === "looked") !== (answer.why === null)) throw new Error("the answer contradicts itself");
@@ -53,4 +55,4 @@ export function readCodeAnswer(text: string, between: Between): CodeAnswer {
 }
 
 export const nothing = (asked: { name: string; image: string }, state: State, why: Why, now = new Date()): Answer =>
-  ({ ...asked, state, why, looked: now.toISOString(), build: null, base: null, moved: null, flaws: [], keys: [], more: 0 });
+  ({ name: asked.name, image: asked.image, state, why, looked: now.toISOString(), under: null, build: null, base: null, moved: null, flaws: [], keys: [], more: 0 });

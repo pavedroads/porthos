@@ -38,6 +38,10 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 
 **The list comes from every file of the clusters,** and not from a few that we know. So an image is found wherever somebody starts one. A name in our own registry that no repository of ours builds is on the list too. Then nobody can prove where it comes from, and Security hears of it.
 
+**An app has one name, and its images may lie under two.** `org/repositories.yaml` says how the repository of an app is called today, and how it was called before (`was`). The image, its record and its certificate have the name of the day on which it was built, and nothing changes that later. So Porthos looks under both, today's first, and the record may say one of the two. It need not be the one under which the image lies: a build that runs while the name changes pushes with the old one and signs with the new one. The number of the repository stands in the certificate too, and it has to be the one that GitHub gives today. So a new repository with an old name counts for nothing. Whatever is no app in that list is no app here. Looked at: only today's name. Then each image from before is one that nobody can prove, and nothing could go back to it. Looked at too: any name that ends with the app's. Then somebody else's repository counts for `payments`.
+
+**No job installs a package, and one file is run that lies in another repository:** `words.js` of `specs`, which says how a repository is called after its app. The workflow fetches it at the commit that `package.json` names, and a test compares the two. The file brings in no other. Looked at: our own copy of that rule. It would be the second list of what no app can be called.
+
 **The address of the handbook stands in one place,** `words.js` in `specs`. The job that writes reads it there as text and runs nothing. When it can't be read, the last address that we knew counts.
 
 **Only a real answer is a no.** Porthos fetches the statements, the image's list of files and the keys of the signing service itself, and says "not looked" when one of them does not come. GitHub's command then compares them without a network. Before a no counts, it has to say yes to a statement that we know is good.
@@ -73,6 +77,7 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 
 - A look for mistakes in our own code, and how many of its findings are wrong.
 - An exception that Pave names in its ask, with the file from Security. Our tests play it.
+- An image that was built under the new name of a repository. No repository has a new name yet. The twelve images of apps that ran on 25 December were found and proven with a list in which all six repositories have one, which is the minute before GitHub knows it.
 - The two people who sign in Porthos' place.
 
 ## Open Questions

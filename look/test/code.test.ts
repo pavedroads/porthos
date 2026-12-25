@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { type TestContext, test } from "node:test";
 import type { CodeKey, Part } from "../../shared/answer.ts";
 import { folder } from "../../shared/test/folder.ts";
-import { keysInHistory, writeTestRepository } from "../code.ts";
+import { keysInHistory, ownPulls, writeTestRepository } from "../code.ts";
 import { falseKeys } from "../test-image.ts";
 
 const docker = spawnSync("docker", ["version"], { stdio: "ignore" }).status === 0, skip = docker || process.env["CI"] ? false : "no Docker here";
@@ -76,4 +76,15 @@ test("Pull requests from outside have a look of their own, and never touch the o
   const outside = await look("outside", [7]);
   assert.deepEqual([outside.keys.length, outside.more, new Set(outside.keys.map(key => key.commit))], [5, 35, new Set([theirs])], "only what is not ours, and it says how many more there are");
   assert.deepEqual(await look("outside", [7, 8]), { keys: [], more: 0 });
+});
+
+test("pull requests from our own branches stay ours, also when the repository gets a new name meanwhile", async t => {
+  const real = globalThis.fetch, before = process.env["GH_TOKEN"], asked: string[] = [];
+  t.after(() => { globalThis.fetch = real; if (before === undefined) delete process.env["GH_TOKEN"]; else process.env["GH_TOKEN"] = before; });
+  process.env["GH_TOKEN"] = "not-a-real-one";
+  // We ask with the old name, and GitHub answers with the new one.
+  const base = { repo: { id: 7, full_name: "pavedroads/app-api-payments" } };
+  globalThis.fetch = async address => { asked.push(String(address)); return Response.json([{ number: 1, head: base, base }, { number: 2, head: { repo: { id: 9, full_name: "somebody/payments" } }, base }, { number: 3, head: { repo: null }, base }]); };
+  assert.deepEqual(await ownPulls("payments"), [1], "one from outside is no pull request of ours, and neither is one whose repository is gone");
+  assert.match(asked[0]!, /\/repos\/pavedroads\/payments\/pulls\?state=all/);
 });

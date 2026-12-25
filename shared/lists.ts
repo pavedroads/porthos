@@ -1,7 +1,8 @@
-// The lists that Security and Platform keep in `guardrails` and `images`, as they stand on main. Each file is flat, so no YAML library is needed.
+// The lists that Security and Platform keep in `guardrails`, `images` and `org`, as they stand on main. Each file is flat, so no YAML library is needed.
 // A file that is missing or unclear stops the look: an empty list and a lost one must never look the same.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { type Homes, readHomes } from "./apps.ts";
 
 export type Card = { name: string; use: string; ends: string };
 /** `image`: only for SEC-10, the one image that may go on with a base that has ended. */
@@ -13,6 +14,8 @@ export type Lists = {
   days: { serious: number; attacked: number };
   exceptions: Exception[];
   cards: Map<string, Card>;
+  /** Which repository each app has, and what it was called before. */
+  homes: Homes;
 };
 
 export const field = (text: string, name: string): string | undefined => text.match(new RegExp(`^${name}: *["']?([^"'\\n#]+?)["']? *(?:#.*)?$`, "m"))?.[1];
@@ -52,8 +55,8 @@ function readRules(folder: string): Pick<Lists, "rules" | "days"> {
   return { rules, days };
 }
 
-/** `guardrails` and `images` are folders with these two repositories as they stand on main. */
-export function readLists(guardrails: string, images: string): Lists {
+/** `guardrails`, `images` and `org` are folders with these three repositories as they stand on main. */
+export function readLists(guardrails: string, images: string, org: string): Lists {
   const cards = new Map(files(images).map(file => {
     const text = readFileSync(join(images, file), "utf8");
     if (field(text, "kind") !== "Image") return undefined;
@@ -72,5 +75,6 @@ export function readLists(guardrails: string, images: string): Lists {
       return { rule: need(text, "rule", file), app: need(text, "app", file), ends: need(text, "ends", file), record: need(text, "record", file), ...(image ? { image } : {}) };
     }),
     cards,
+    homes: readHomes(readFileSync(join(org, "repositories.yaml"), "utf8")),
   };
 }

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Answer, readAnswer, readCodeAnswer } from "../answer.ts";
 
-const image = `sha256:${"a".repeat(64)}`, asked = { name: "refunds", image };
+const image = `sha256:${"a".repeat(64)}`, asked = { name: "refunds", image, under: ["app-api-refunds", "refunds"] };
 const flaw = { id: "CVE-2024-9143", package: "openssl", version: "1.1.1w-0+deb11u1", in: "base", serious: true, attacked: false, fix: "1.1.1w-0+deb11u2", since: "2026-02-27" } as const;
-const answer: Answer = { ...asked, state: "looked", why: null, looked: "2026-12-25T06:00:00.000Z", build: "v1.0.0", base: { name: "node-26", digest: image }, moved: null, flaws: [flaw], keys: [{ kind: "github-pat", at: "/app/settings.env:2", print: "0a1b2c3d" }], more: 12 };
+const answer: Answer = { name: "refunds", image, state: "looked", why: null, looked: "2026-12-25T06:00:00.000Z", under: "refunds", build: "v1.0.0", base: { name: "node-26", digest: image }, moved: null, flaws: [flaw], keys: [{ kind: "github-pat", at: "/app/settings.env:2", print: "0a1b2c3d" }], more: 12 };
 const between = { from: Date.parse("2026-12-25T05:58:00Z"), to: Date.parse("2026-12-25T06:04:00Z") };
 const read = (change: object): Answer => readAnswer(JSON.stringify({ ...answer, ...change }), asked, between);
 
@@ -13,7 +13,7 @@ test("an answer in the right form is taken", () => {
 });
 
 test("an image that others made is named with its registry, and nothing else is a name", () => {
-  const about = (name: string) => readAnswer(JSON.stringify({ ...answer, name, build: null, base: null, keys: [] }), { name, image }, between).name;
+  const about = (name: string) => readAnswer(JSON.stringify({ ...answer, name, under: null, build: null, base: null, keys: [] }), { name, image, under: [] }, between).name;
   for (const name of ["quay.io/keycloak/keycloak:26.8.4", "docker.io/library/busybox:1.37.0", "ghcr.io/project-zot/zot-minimal-linux-amd64", "images/nats", "refunds"]) assert.equal(about(name), name);
   for (const name of ["quay.io/a b", "quay.io/a`b", "quay.io/a](https://example.com)", "Quay.io/a", "quay.io/", "quay.io/a:1:2", "a/b/c"]) assert.throws(() => about(name), /wrong form/, name);
 });
@@ -30,6 +30,8 @@ test("An image that attacks the scanner", () => {
   assert.throws(() => read({ more: -1 }), /too small/);
   assert.throws(() => read({ state: "not-looked", why: "cannot-read" }), /contradicts itself/, "not looked, and yet it found something");
   assert.throws(() => read({ state: "looked", why: "broken" }), /contradicts itself/);
+  assert.equal(read({ under: "app-api-refunds" }).under, "app-api-refunds");
+  for (const under of ["app-api-payments", "payments", "images/node-26", null]) assert.throws(() => read({ under }), /no place where this image can lie/, "nobody signs for a place that the answer made up");
 });
 
 test("the answer about our code has a form too", () => {
