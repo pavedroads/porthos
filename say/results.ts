@@ -40,24 +40,32 @@ export class Results {
 
   /** All that Porthos wrote, and nothing that anybody else wrote: also not a person who signed in through our App. */
   async read(): Promise<Book> {
-    const issues: Issue[] = [];
+    const rows = new Map<number, any>();
     for (let page = 1; ; page++) {
       const { json } = await this.ask("GET", `/issues?state=all&sort=created&direction=asc&per_page=100&page=${page}`);
-      for (const one of json) if (one.user?.login === this.by && one.user.type === "Bot" && !one.pull_request)
-        issues.push({ number: one.number, open: one.state === "open", title: one.title, body: one.body ?? "", labels: one.labels.map((label: any) => label.name).sort() });
+      for (const row of json) rows.set(row.number, row);
       if (json.length < 100) break;
     }
+    // GitHub's list knows a new issue about 5 seconds late (measured on 25 December 2026), and one issue alone at once. Another run may have written just now, so we ask for each number that the list leaves out.
+    for (let highest = Math.max(0, ...rows.keys()), number = Math.max(1, highest - 50); ; number++) {
+      if (rows.has(number)) continue;
+      const one = await this.ask("GET", `/issues/${number}`, undefined, [200, 301, 404, 410]);
+      if (one.status === 200) rows.set(number, one.json);
+      else if (one.status === 404 && number > highest) break;
+    }
+    const issues: Issue[] = [...rows.values()].sort((a, b) => a.number - b.number).filter(one => one.user?.login === this.by && !one.pull_request)
+      .map(one => ({ number: one.number, open: one.state === "open", title: one.title, body: one.body ?? "", labels: one.labels.map((label: any) => label.name).sort() }));
     const book: Book = { findings: new Map(), said: {}, saidIn: undefined };
     for (const issue of issues) {
+      const twice = (): Promise<unknown> | false => issue.open && this.ask("PATCH", `/issues/${issue.number}`, { state: "closed", state_reason: "not_planned", labels: [] }); // the first one stays
       if (issue.labels.includes("answers") || issue.title === SAID) {
-        if (!book.saidIn) { book.saidIn = issue; book.said = readSaid(issue.body); }
+        for (const [place, one] of Object.entries(readSaid(issue.body))) if (issue.open && !(book.said[place] && book.said[place].looked >= one.looked)) book.said[place] = one;
+        if (book.saidIn) await twice(); else book.saidIn = issue;
         continue;
       }
       const finding = readFinding(issue.body);
       if (!finding) continue;
-      const first = book.findings.get(finding.key);
-      if (!first) book.findings.set(finding.key, { issue, finding });
-      else if (issue.open) await this.ask("PATCH", `/issues/${issue.number}`, { state: "closed", state_reason: "not_planned", labels: [] }); // written twice: the first one stays
+      if (book.findings.has(finding.key)) await twice(); else book.findings.set(finding.key, { issue, finding });
     }
     return book;
   }

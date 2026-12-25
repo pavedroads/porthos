@@ -55,7 +55,7 @@ jobs:
       matrix:
         number: ${{ fromJSON(needs.plan.outputs.numbers) }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     permissions:
       contents: read
       actions: read # to fetch the lock that `say` made

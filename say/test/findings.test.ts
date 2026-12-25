@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CHANGED, readFinding } from "../findings.ts";
+import { SAID, readSaid } from "../results.ts";
 import { World, answer, digest, flaw } from "./play.ts";
 
 const apps = ["refunds", "payments", "ledger", "payouts", "merchant-app"], images = ["a", "b", "c", "d", "e"].map(digest);
@@ -69,12 +70,16 @@ test("a finding that was written twice is one again after the next look", async 
   assert.deepEqual(world.github.issues.filter(one => one.state === "open" && one.title === first!.title).map(one => one.number), [first!.number]);
 });
 
-test("two runs at once write one finding", async () => {
+test("two runs at once write one finding, although GitHub's list is late", async () => {
   const world = new World();
+  world.github.late = 40;
   await Promise.all(five().map(one => world.say([one])));
   assert.equal(world.findings().length, 1);
   assert.equal(Object.keys(readFinding(world.findings()[0]!.body)!.images).length, 5);
   assert.equal(world.github.labels.size, 0, "the pen was given back");
+  const answers = world.github.issues.filter(one => one.title === SAID);
+  assert.equal(answers.length, 1);
+  assert.equal(Object.keys(readSaid(answers[0]!.body)).length, 5);
 });
 
 test("The key of the card processor", async () => {
@@ -87,4 +92,22 @@ test("The key of the card processor", async () => {
   finding.labels.push({ name: CHANGED });
   await world.say([answer("payments", images[1]!)], "2026-12-26");
   assert.equal(world.findings().length, 0, "somebody from Security has seen that the old one is refused");
+});
+
+test("a number that was deleted hides nothing that comes after it", async () => {
+  const world = new World();
+  await world.say(five().slice(0, 1).map(one => ({ ...one, flaws: [flaw({ id: "CVE-2026-1111" }), flaw({ id: "CVE-2026-2222" }), flaw({ id: "CVE-2026-3333" })] })));
+  world.github.delete(2);
+  world.github.late = 1_000; // the list shows nothing of all this yet
+  await world.say(five().slice(0, 1).map(one => ({ ...one, flaws: [flaw({ id: "CVE-2026-3333" })] })));
+  assert.equal(world.github.issues.filter(one => one.title.startsWith("CVE-2026-3333")).length, 1);
+});
+
+test("two lists of answers become one again, and nothing in them is lost", async () => {
+  const world = new World();
+  await world.say([answer("refunds", images[0]!)], "2026-12-24");
+  const [first] = world.github.issues, second = world.github.open(SAID, first!.body.replaceAll("refunds@", "ledger@"), ["answers"]);
+  await world.say([answer("payments", images[1]!)]);
+  assert.deepEqual([first!.state, second.state], ["open", "closed"]);
+  assert.deepEqual(Object.keys(readSaid(first!.body)).sort(), ["ledger@aaaaaaaaaaaa", "payments@bbbbbbbbbbbb", "refunds@aaaaaaaaaaaa"]);
 });

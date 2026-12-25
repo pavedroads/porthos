@@ -61,6 +61,9 @@ test("an exception counts for its own finding only, and until its last day", asy
   assert.equal(await says([old, second]), "holds", "E-12 does not help a second flaw");
   const other = world.findings().find(one => one.title.startsWith("CVE-2026-9999"))!;
   assert.equal(await says([old, second], undefined, { record: "E-12", finding: other.number }), "holds", "not even when Pave says so");
+  world.lists.exceptions.push({ rule: "SEC-04", app: "payouts", ends: "2027-01-10", record: "E-13" });
+  assert.equal(await says([old, second], undefined, { record: "E-13", finding: other.number }), "ready", "each has its own now");
+  assert.equal(await says([old, second], "2027-01-11"), "holds", "E-13 has ended, and E-12 stays with its own");
   assert.equal(await says([old], "2027-01-20"), "ready");
   assert.equal(await says([old], "2027-01-21"), "holds");
   assert.equal(await says([{ ...old, attacked: true }], "2027-01-02"), "holds", "it ends when attackers use the flaw");
