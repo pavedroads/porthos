@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { type TestContext, test } from "node:test";
-import { asked, numbersOf } from "../../shared/asked.ts";
-import { signerOf } from "../../shared/names.ts";
+import { asked, numbersOf, oneImage } from "../../shared/asked.ts";
+import { signersOf } from "../../shared/signers.ts";
 import { folder } from "../../shared/test/folder.ts";
 import { everything, jobs, others } from "../plan.ts";
 
@@ -49,7 +49,7 @@ test("every program of ours in the clusters is on the list, and so is what other
     "images/nats.yaml": `kind: Image\nname: nats\nimage: docker.io/library/nats:2@${digest("f")}\n`,
   }), list = everything(here);
   assert.deepEqual(list.map(one => `${one.name} ${one.image[7]}`), ["agents 8", "images/nats f", "look c", "people a", "portal d", "tomorrow e"]);
-  assert.equal(signerOf("tomorrow", list.at(-1)!.repository)!.repository, "clusters", "a program that nobody has added to our list is known by the tool.yaml that builds it");
+  assert.equal(signersOf("tomorrow", new Map(), list.at(-1)!.repository)[0]!.repository, "clusters", "a program that nobody has added to our list is known by the tool.yaml that builds it");
   assert.deepEqual(others(here.clusters, list), [
     { name: "quay.io/keycloak/keycloak:26", image: digest("b"), files: ["sign-in/20-keycloak.yaml"] },
     { name: "registry.k8s.io/kubectl:v1", image: digest("1"), files: ["stores/images.list"] },
@@ -90,4 +90,13 @@ test("each image has its place in one job, and those of others share a few", t =
   Object.assign(process.env, { GITHUB_EVENT_PATH: event, LIST: JSON.stringify([{ name: "quay.io/cilium/cilium:v1.19.12", image: digest("a"), files: ["stores/images.list"] }, { name: "quay.io/x y", image: digest("a") }]) });
   assert.equal(asked(0).name, "quay.io/cilium/cilium:v1.19.12");
   for (const number of [1, 2]) assert.throws(() => asked(number), /no image with this number/);
+});
+
+test("an app has its own name on the list, also when a file or somebody who asks says the name of its repository", t => {
+  const list = everything(folders(t, {
+    "deployments/apps/payments/production.yaml": cell("payments", "a"),
+    "clusters/programs/one.yaml": `image: ghcr.io/pavedroads/app-api-payments:v1.0.0@${digest("a")}\nimage: store.pavedroads.internal/pavedroads/payments@${digest("a")}\nimage: ghcr.io/pavedroads/app-api-payments@${digest("b")}\nimage: ghcr.io/pavedroads/app-api-pave@${digest("c")}\n`,
+  }));
+  assert.deepEqual(list.map(one => `${one.name} ${one.image[7]}`), ["app-api-pave c", "payments a", "payments b"], "each image once, and a name that no app can have stays as it is");
+  for (const app of ["payments", "app-api-payments"]) assert.deepEqual(oneImage({ app, image: digest("a") }), { name: "payments", image: digest("a") });
 });

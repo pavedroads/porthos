@@ -14,7 +14,7 @@ type Part = { mediaType: string; digest: string; size: number; platform?: { os?:
 /** `layers` are the unpacked ones, from the lowest to the highest, as the scanners name them. `files` are the same ones as they lie in the folder. */
 export type Brought = { layers: string[]; files: string[]; config: Record<string, unknown> };
 
-/** `repository` is the path in the registry, such as pavedroads/refunds. */
+/** `repository` is the path in the registry, such as pavedroads/app-api-payments. */
 export async function bring(repository: string, digest: string, folder: string, registry = "https://ghcr.io"): Promise<Brought> {
   const from = new Source(registry, repository);
   const top = await from.document(digest);
@@ -47,8 +47,13 @@ export async function layersOf(repository: string, digest: string, registry = "h
   return (await from.document(image.config.digest, "blobs")).rootfs.diff_ids;
 }
 
-/** The list that names all files of an image. Its checksum is the digest, and this is what a proof is about. */
-export const manifestOf = async (repository: string, digest: string, registry = "https://ghcr.io"): Promise<Buffer> => (await new Source(registry, repository).document(digest)).bytes;
+/** The registry has no such image, or nothing at all under this name. That is an answer, and a registry that can't be reached is none. */
+class NotThere extends Error {}
+
+/** The list that names all files of an image. Its checksum is the digest, and this is what a proof is about. Nothing when no such image lies under this name. */
+export async function manifestOf(repository: string, digest: string, registry = "https://ghcr.io"): Promise<Buffer | undefined> {
+  try { return (await new Source(registry, repository).document(digest)).bytes; } catch (error) { if (error instanceof NotThere) return undefined; throw error; }
+}
 
 /** Every version has its own name in the registry, and it should lead to one image for good. Gives back the other image when it doesn't. */
 export async function movedTo(repository: string, version: string, digest: string, registry = "https://ghcr.io"): Promise<string | null> {
@@ -69,9 +74,9 @@ class Source {
       await answer.arrayBuffer();
       // The registry says where everybody gets a pass for reading. We send it nothing but the name of the image.
       const says = answer.headers.get("www-authenticate") ?? "", [where, service] = ["realm", "service"].map(word => says.match(new RegExp(`${word}="([^"]+)"`))?.[1]);
-      if (answer.status !== 401 || again || !where) throw new Error(`the registry answers ${answer.status}`);
+      if (answer.status !== 401 || again || !where) throw new (answer.status === 404 ? NotThere : Error)(`the registry answers ${answer.status}`);
       const token = await fetch(`${where}?${new URLSearchParams({ ...(service ? { service } : {}), scope: `repository:${this.repository}:pull` })}`, { signal: AbortSignal.timeout(30_000) });
-      if (!token.ok) throw new Error(`the registry answers ${token.status}`);
+      if (!token.ok) throw new (token.status === 403 ? NotThere : Error)(`the registry answers ${token.status}`); // 403 is what GitHub answers for a name that nobody has (tried on 25 December 2026)
       const pass = await token.json() as { token?: string; access_token?: string };
       this.pass = pass.token ?? pass.access_token;
     }

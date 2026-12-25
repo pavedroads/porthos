@@ -13,6 +13,13 @@ After a look that found nothing against a release, Porthos SHALL sign "ready" fo
 - **WHEN** Porthos looks at `payouts`
 - **THEN** it signs "ready", and the finding says that 9 days are left
 
+### Requirement: The signature names the place of the image
+The signature SHALL name the image by the place where it lies at GitHub, because whoever checks it looks there.
+
+#### Scenario: Where the image lies
+- **WHEN** Porthos signs for an image that was built in `app-api-payments`
+- **THEN** the signature names it `ghcr.io/pavedroads/app-api-payments`, and what Porthos writes down names the app, `payments`
+
 ### Requirement: Signed only when Pave asks
 Porthos SHALL sign only when Pave asks about one image. The daily look SHALL sign nothing: its answer stands on the app's page, "ready, looked at 06:00", behind the sign-in. So a missing signature does not tell a stranger why it is missing.
 

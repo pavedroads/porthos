@@ -26,16 +26,17 @@ async function prepare(work: string): Promise<{ lists: string; inUse: Set<string
 }
 
 export async function look({ name, image, version, repository }: Asked): Promise<Answer> {
-  const work = mkdtempSync(join(tmpdir(), "look-")), who = { name, image }, today = readLists("guardrails", "images");
+  const work = mkdtempSync(join(tmpdir(), "look-")), who = { name, image }, today = readLists("guardrails", "images", "org");
   const [proof, { lists, inUse, why }] = await Promise.all([checkProofs(name, image, today, REAL, repository), prepare(work)]);
   if (proof.why) return nothing(who, "no-proof", proof.why);
   if (why) return nothing(who, "not-looked", why);
   let moved: string | null = null;
-  if (version) try { moved = await movedTo(`${ORGANISATION}/${name}`, version, image); } catch { /* nobody starts an image by its name, so a name that is gone does no harm */ }
+  const under = `${ORGANISATION}/${proof.under}`;
+  if (version) try { moved = await movedTo(under, version, image); } catch { /* nobody starts an image by its name, so a name that is gone does no harm */ }
   // The layers of our copy are the base, and whatever lies on top is the team's.
   const { base } = proof, below = async (own: string[]): Promise<string[]> => name.startsWith("images/") ? own : base ? layersOf(`${ORGANISATION}/images/${base.name}`, base.digest) : [];
-  const seen = await see({ repository: `${ORGANISATION}/${name}`, digest: image }, join(work, "image"), lists, inUse, below);
-  return typeof seen === "string" ? nothing(who, "not-looked", seen) : { ...who, state: "looked", why: null, looked: new Date().toISOString(), build: proof.build, base, moved, ...seen };
+  const seen = await see({ repository: under, digest: image }, join(work, "image"), lists, inUse, below);
+  return typeof seen === "string" ? nothing(who, "not-looked", seen) : { ...who, state: "looked", why: null, looked: new Date().toISOString(), under: proof.under, build: proof.build, base, moved, ...seen };
 }
 
 async function others(all: Asked[], end: number): Promise<Answer[]> {

@@ -126,9 +126,9 @@ async function pages<T>(path: string): Promise<T[]> {
 
 const repositories = async (): Promise<string[]> => (await pages<{ name: string; private: boolean }>(`/orgs/${ORGANISATION}/repos?type=public&sort=full_name`)).filter(one => !one.private).map(one => one.name);
 
-/** The pull requests that came from a branch of the repository itself. Only somebody of ours can have made that branch. */
-const ownPulls = async (name: string): Promise<number[]> =>
-  (await pages<{ number: number; head: { repo: { full_name: string } | null } }>(`/repos/${ORGANISATION}/${name}/pulls?state=all`)).filter(one => one.head.repo?.full_name === `${ORGANISATION}/${name}`).map(one => one.number);
+/** The pull requests that came from a branch of the repository itself. Only somebody of ours can have made that branch. The number of the repository says so, because its name may change while we look. */
+export const ownPulls = async (name: string): Promise<number[]> =>
+  (await pages<{ number: number; head: { repo: { id: number } | null }; base: { repo: { id: number } } }>(`/repos/${ORGANISATION}/${name}/pulls?state=all`)).filter(one => one.head.repo?.id === one.base.repo.id).map(one => one.number);
 
 if (import.meta.main) {
   const started = Date.now(), all = await repositories(), work = mkdtempSync(join(tmpdir(), "code-"));

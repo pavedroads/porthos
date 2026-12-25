@@ -7,36 +7,44 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Why } from "../shared/answer.ts";
 import type { Lists } from "../shared/lists.ts";
-import { BUILD_RECORD, COPY, NUMBER, ORGANISATION, identityOf, isDigest, signerOf } from "../shared/names.ts";
+import { BUILD_RECORD, COPY, NUMBER, ORGANISATION, isDigest } from "../shared/names.ts";
+import { type Signer, identityOf, signersOf } from "../shared/signers.ts";
 import { manifestOf } from "./image.ts";
 
 /** One checked signature, as `gh attestation verify --format json` prints it. */
 type Checked = { verificationResult: { signature: { certificate: Record<string, string> }; statement: { subject: { name: string; digest: Record<string, string> }[]; predicate: any } } };
-export type Proof = { why: Why; build: string | null; base: { name: string; digest: string } | null };
+/** `under`: the name under which our registry keeps the image, when every proof fits. */
+export type Proof = { why: Why; under: string | null; build: string | null; base: { name: string; digest: string } | null };
 
-/** Where the proofs come from. Each of the three throws when it can't be sure. */
+/** Where the proofs come from. Each of the four throws when it can't be sure. */
 export type Sources = {
   /** The statements of one type that GitHub keeps for this digest with this repository. An empty list is an answer. */
   statements(repository: string, digest: string, type: string): Promise<object[]>;
-  /** What the registry says the image is made of, byte for byte. The digest is its checksum. */
-  image(repository: string, digest: string): Promise<Buffer>;
+  /** The number of this repository at GitHub, by its name of today or by one from before. Nothing when nobody has this name. */
+  number(repository: string): Promise<string | undefined>;
+  /** What the registry says the image is made of, byte for byte. The digest is its checksum. Nothing when no such image lies under this name. */
+  image(under: string, digest: string): Promise<Buffer | undefined>;
   /** GitHub's own command compares them, without a network. Gives back what it printed, or nothing when no statement fits. */
   compare(image: Buffer, statements: object[], args: string[]): Promise<string | undefined>;
 };
 
-/** Asks three times. "There is none" (404) is an answer, and anything else is not. */
-export async function statementsAt(repository: string, digest: string, type: string, api = "https://api.github.com", wait = 5_000): Promise<object[]> {
+/** Asks GitHub three times. "There is none" (404) is an answer, and gives back nothing. Anything else is no answer. `whole` gives back what we want to know, when all of it came. */
+async function answerOf<T>(path: string, whole: (json: any) => T | undefined, api: string, wait: number): Promise<T | undefined> {
   for (let tries = 1; ; tries++) {
-    const answer = await fetch(`${api}/repos/${ORGANISATION}/${repository}/attestations/${digest}?per_page=100&predicate_type=${encodeURIComponent(type)}`, {
+    const answer = await fetch(`${api}/repos/${ORGANISATION}/${path}`, {
       headers: { accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", ...(process.env["GH_TOKEN"] ? { authorization: `Bearer ${process.env["GH_TOKEN"]}` } : {}) }, signal: AbortSignal.timeout(60_000),
     }).catch(() => undefined);
-    if (answer?.status === 404) return [];
-    const found = answer?.ok ? (await answer.json().catch(() => undefined) as { attestations?: { bundle?: object | null }[] } | undefined)?.attestations : undefined;
-    if (found?.every(one => one.bundle)) return found.map(one => one.bundle!);
-    if (tries === 3) throw new Error("GitHub does not say which statements there are");
+    if (answer?.status === 404) return undefined;
+    const found = answer?.ok ? await answer.json().then(whole).catch(() => undefined) : undefined;
+    if (found !== undefined) return found;
+    if (tries === 3) throw new Error("GitHub does not say what we need to know");
     await sleep(wait * tries);
   }
 }
+const GITHUB = "https://api.github.com", WAIT = 5_000;
+export const statementsAt = async (repository: string, digest: string, type: string, api = GITHUB, wait = WAIT): Promise<object[]> =>
+  await answerOf(`${repository}/attestations/${digest}?per_page=100&predicate_type=${encodeURIComponent(type)}`, ({ attestations }: { attestations: { bundle?: object | null }[] }) => attestations.every(one => one.bundle) ? attestations.map(one => one.bundle!) : undefined, api, wait) ?? [];
+export const numberAt = (repository: string, api = GITHUB, wait = WAIT): Promise<string | undefined> => answerOf(repository, ({ id }) => Number.isInteger(id) ? String(id) : undefined, api, wait);
 
 /** Runs `gh`. It ends with 1 for every mistake, whatever it was. So it only gets work here in which nothing but the statements can be wrong. */
 const gh = (args: string[], env: NodeJS.ProcessEnv): Promise<string | undefined> => new Promise((done, failed) => {
@@ -71,36 +79,45 @@ export async function compare(image: Buffer, statements: object[], args: string[
   }
 }
 
-export const REAL: Sources = { statements: statementsAt, image: (repository, digest) => manifestOf(`${ORGANISATION}/${repository}`, digest), compare };
+export const REAL: Sources = { statements: statementsAt, number: numberAt, image: (under, digest) => manifestOf(`${ORGANISATION}/${under}`, digest), compare };
 
 export async function checkProofs(name: string, image: string, lists: Lists, from: Sources = REAL, repository?: string): Promise<Proof> {
-  const no = (why: Why): Proof => ({ why, build: null, base: null });
-  const signer = signerOf(name, repository);
-  if (!signer || !isDigest(image)) return no("name");
-  const versions = signer.kind === "app" ? lists.versions.app : lists.versions.tool;
-  let build: string | null = null, base: Proof["base"] = null;
-  for (const type of signer.types) {
-    const missing: Why = type === COPY ? "copy" : type === BUILD_RECORD ? "build-record" : "parts-list", statements = await from.statements(signer.repository, image, type);
+  const no = (why: Why): Proof => ({ why, under: null, build: null, base: null }), signers = signersOf(name, lists.homes, repository), proof = no(null);
+  if (signers.length === 0 || !isDigest(image)) return no("name");
+  let about: Buffer | undefined, number: string | undefined;
+  for (const type of signers[0]!.types) {
+    const missing: Why = type === COPY ? "copy" : type === BUILD_RECORD ? "build-record" : "parts-list";
+    // For GitHub all names of a repository are one. But between the line in `org` and the new name at GitHub lies a minute, and then only the old one gives an answer.
+    const statements = (await Promise.all(signers.map(signer => from.statements(signer.repository, image, type)))).flat();
     if (statements.length === 0) return no(missing);
-    const out = await from.compare(await from.image(name, image), statements, ["--repo", `${ORGANISATION}/${signer.repository}`,
-      "--cert-identity-regex", identityOf(signer, versions), "--source-ref", "refs/heads/main", "--deny-self-hosted-runners", "--predicate-type", type, "--format", "json"]);
-    if (out === undefined) return no(missing);
-    // The number of the organisation and the digest once more by ourselves: the command has no switch for the first, and the second is what everything hangs on.
-    const good = (JSON.parse(out) as Checked[]).map(one => one.verificationResult).filter(one =>
-      one.signature.certificate["sourceRepositoryOwnerIdentifier"] === NUMBER && one.statement.subject.some(about => `sha256:${about.digest["sha256"]}` === image));
-    if (good.length === 0) return no(missing);
-    if (type === COPY) {
-      if (!good.some(one => `images/${one.statement.predicate?.name}` === name)) return no("copy");
-      base = { name: name.slice("images/".length), digest: image };
-    } else if (type === BUILD_RECORD) {
-      build = good.map(one => one.signature.certificate["subjectAlternativeName"]?.match(/@refs\/tags\/(v\d+\.\d+\.\d+)$/)?.[1]).find(Boolean) ?? null;
-      if (!build && signer.kind !== "test") return no("build-record");
-    } else {
-      base = good.map(one => baseIn(one.statement.predicate)).find(found => found !== undefined) ?? null;
-      if (!base) return no("parts-list");
-    }
+    for (const { under } of signers) if (!about) { about = await from.image(under, image); proof.under = under; }
+    if (!about) throw new Error("our registry has no such image");
+    for (const { repository } of signers) number ??= await from.number(repository);
+    if (!number) throw new Error("GitHub has no such repository");
+    // A build that runs while the name changes pushes the image under the old one and signs with the new one. So each statement may say one of the two, wherever the image lies.
+    let says: Partial<Proof> | undefined;
+    for (const signer of signers) says ??= await whatFits(type, signer, number, name, image, about, statements, lists, from);
+    if (!says) return no(missing);
+    Object.assign(proof, says);
   }
-  return { why: null, build, base };
+  return proof;
+}
+
+/** What the statements of one type say about this image, when this signer made one of them. `number`: of the repository in which it was built. Nothing when none fits. */
+async function whatFits(type: string, signer: Signer, number: string, name: string, image: string, about: Buffer, statements: object[], { versions }: Lists, from: Sources): Promise<Partial<Proof> | undefined> {
+  const out = await from.compare(about, statements, ["--repo", `${ORGANISATION}/${signer.repository}`,
+    "--cert-identity-regex", identityOf(signer, signer.kind === "app" ? versions.app : versions.tool), "--source-ref", "refs/heads/main", "--deny-self-hosted-runners", "--predicate-type", type, "--format", "json"]);
+  if (out === undefined) return undefined;
+  // The numbers of the organisation and of the repository, and the digest, once more by ourselves. The command has no switch for the first two: with them nobody counts who took a name of ours later. The digest is what everything hangs on.
+  const good = (JSON.parse(out) as Checked[]).map(one => one.verificationResult).filter(({ signature: { certificate }, statement }) =>
+    certificate["sourceRepositoryOwnerIdentifier"] === NUMBER && certificate["sourceRepositoryIdentifier"] === number && statement.subject.some(({ digest }) => `sha256:${digest["sha256"]}` === image));
+  if (type === COPY) return good.some(one => `images/${one.statement.predicate?.name}` === name) ? { base: { name: name.slice("images/".length), digest: image } } : undefined;
+  if (type === BUILD_RECORD) {
+    const build = good.map(one => one.signature.certificate["subjectAlternativeName"]?.match(/@refs\/tags\/(v\d+\.\d+\.\d+)$/)?.[1]).find(Boolean);
+    return build ? { build } : good.length > 0 && signer.kind === "test" ? {} : undefined;
+  }
+  const base = good.map(one => baseIn(one.statement.predicate)).find(found => found !== undefined);
+  return base && { base };
 }
 
 /** The base, as our shared build writes it into the parts list that it signs. */

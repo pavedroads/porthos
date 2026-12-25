@@ -173,3 +173,11 @@ test("the daily round takes back the ready of an image that has left everything 
   await world.say([next], "2026-12-25", { whole: true });
   assert.deepEqual([[...world.signatures.keys()], world.taken], [[2], [1]], "and the one of the next version stays");
 });
+
+test("Where the image lies", async () => {
+  const world = new World(), homes = new Map([...lists().homes, ["payments", { repository: "app-api-payments", was: "payments" }]]);
+  world.lists = lists({ homes });
+  await world.say([answer("payments", digest("1"), { under: "payments" }), answer("payments", digest("2"), { under: "app-api-payments" })]);
+  assert.deepEqual([...world.signatures.values()].map(one => (one as unknown as { name: string }).name), ["ghcr.io/pavedroads/payments", "ghcr.io/pavedroads/app-api-payments"]);
+  assert.deepEqual(Object.keys(readSaid(world.github.issues.find(issue => issue.title === SAID)!.body)), ["payments@111111111111", "payments@222222222222"], "in our book an app has its own name");
+});

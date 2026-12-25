@@ -5,12 +5,14 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Answer, type CodeAnswer, nothing, readAnswer, readCodeAnswer } from "../shared/answer.ts";
+import { type Homes, calledNow } from "../shared/apps.ts";
 import { type Asked, type Payload, numbersOf, oneImage, readEvent } from "../shared/asked.ts";
 import { handbookIn } from "../shared/handbook.ts";
 import { type Lists, readLists } from "../shared/lists.ts";
 import { READY, REGISTRY, isOthers } from "../shared/names.ts";
 import { evenOut, handedOver } from "../shared/run.ts";
 import { LENGTH, makeKey, unseal } from "../shared/seal.ts";
+import { signersOf } from "../shared/signers.ts";
 import { type Finding, type Issue, codeOf, merge, mergeCode, mergeUnseen, placeOf } from "./findings.ts";
 import { appToken, caller } from "./github.ts";
 import { dayOf, judge, keyName } from "./judge.ts";
@@ -63,7 +65,7 @@ export async function sayAll(answers: Answer[], round: Round): Promise<Said[]> {
       all.push(said);
     }
     if (whole) {
-      const code = round.code ?? nobodyLooked(book, now);
+      const found = round.code ?? nobodyLooked(book, now), there = found.repositories.map(one => one.name), code = { ...found, repositories: found.repositories.map(one => ({ ...one, name: calledNow(lists.homes, one.name, there) })) };
       for (const { name, keys } of code.repositories) for (const key of keys) rename(book, `key ${codeOf(name)} ${key.kind} ${key.at.replace(/:\d+$/, "")}`, keyName(codeOf(name), key));
       for (const [key, finding] of [...mergeCode(known(), code, today), ...mergeUnseen(known(), answers.filter(one => isOthers(one.name)), today)]) remember(book, key, finding);
       for (const { name, part, looked, more } of code.repositories) {
@@ -88,7 +90,7 @@ export async function sayAll(answers: Answer[], round: Round): Promise<Said[]> {
 async function sign(answer: Answer, said: Said, exceptions: string[], { lists, results, signer, now }: Round, book: Book, place: string): Promise<void> {
   const predicate = readyFor(answer, lists, exceptions, now), older = [...(said.ready === null ? [] : [said.ready]), ...await signer.there(answer.image).catch(() => [])];
   try {
-    said.ready = await signer.sign({ name: `${REGISTRY}/${answer.name}`, digest: answer.image, type: READY, predicate });
+    said.ready = await signer.sign({ name: `${REGISTRY}/${answer.under}`, digest: answer.image, type: READY, predicate });
     said.until = predicate.until;
   } catch {
     Object.assign(said, { answer: "not-looked", why: "not-signed" });
@@ -129,10 +131,10 @@ function tie(book: Book, { exception, lists, now }: Round): void {
 }
 
 /** Opens what one job handed over: one locked answer behind the other. One that is missing or does not fit the form counts as not looked at. */
-export function answersIn(handed: Buffer | undefined, numbers: number[], images: Asked[], open: string, run: string, between: { from: number; to: number }): Answer[] {
+export function answersIn(handed: Buffer | undefined, numbers: number[], images: Asked[], homes: Homes, open: string, run: string, between: { from: number; to: number }): Answer[] {
   return numbers.map((number, n) => {
-    const { name, image } = images[number]!, asked = { name, image };
-    try { return readAnswer(unseal(handed!.subarray(n * LENGTH, (n + 1) * LENGTH), open, `${run} ${number}`), asked, between); } catch { return nothing(asked, "not-looked", "broken"); }
+    const { name, image, repository } = images[number]!, who = { name, image };
+    try { return readAnswer(unseal(handed!.subarray(n * LENGTH, (n + 1) * LENGTH), open, `${run} ${number}`), { ...who, under: signersOf(name, homes, repository).map(one => one.under) }, between); } catch { return nothing(who, "not-looked", "broken"); }
   });
 }
 
@@ -143,12 +145,12 @@ if (import.meta.main && process.argv[2] === "key") {
   writeFileSync("work/key/key", lock);
 } else if (import.meta.main) {
   const began = process.env["AT"] ?? "", payload = readEvent(), one = oneImage(payload), images = one ? [one] : JSON.parse(process.env["LIST"] || "[]") as Asked[];
-  const open = readFileSync(join(process.env["RUNNER_TEMP"]!, "open"), "utf8"), lists = readLists("guardrails", "images"), api = caller(process.env["GH_TOKEN"]!);
+  const open = readFileSync(join(process.env["RUNNER_TEMP"]!, "open"), "utf8"), lists = readLists("guardrails", "images", "org"), api = caller(process.env["GH_TOKEN"]!);
   console.log("Waiting for the answer of the job that opens the image.");
   const answers: Answer[] = [], end = Date.now() + (one ? 45 : 75) * 60_000; // one end for all: an answer that never comes must not use up the time of the others
   for (const job of one ? ["0"] : JSON.parse(process.env["NUMBERS"] || "[]") as string[]) {
     const handed = await handedOver(`answer-${job}`, end).catch(() => undefined);
-    answers.push(...answersIn(handed, numbersOf(job), images, open, process.env["GITHUB_RUN_ID"]!, { from: Date.parse(began), to: Date.now() }));
+    answers.push(...answersIn(handed, numbersOf(job), images, lists.homes, open, process.env["GITHUB_RUN_ID"]!, { from: Date.parse(began), to: Date.now() }));
   }
   let code: CodeAnswer | undefined;
   if (!one) try { code = readCodeAnswer(unseal(await handedOver("answer-code", end), open, `${process.env["GITHUB_RUN_ID"]} code`), { from: Date.parse(began), to: Date.now() }); } catch { /* not looked at, and that makes this run red */ }
@@ -157,7 +159,7 @@ if (import.meta.main && process.argv[2] === "key") {
   try {
     const app = caller(await appToken()), files = Object.fromEntries(images.map(each => [placeOf(each.name, each.image), each.files ?? []]));
     await sayAll(answers, {
-      lists, results: Object.assign(new Results(app), { handbook: handbookIn("specs") }), now: new Date(), ...(one ? {} : { whole: { at: began } }), files, code, exception: payload.exception,
+      lists, results: Object.assign(new Results(app), { handbook: handbookIn("specs"), homes: lists.homes }), now: new Date(), ...(one ? {} : { whole: { at: began } }), files, code, exception: payload.exception,
       signer: { sign: async statement => publish(api, await signStatement(statement)), takeBack: number => takeBack(app, number), there: digest => readyAt(app, digest) },
     });
   } catch { written = false; } // what went wrong is not said here: "a signature could not be taken back" would tell a stranger that there was a no

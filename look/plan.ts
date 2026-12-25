@@ -3,6 +3,7 @@
 // What runs is public, so the list is printed. The one image that Pave asks about is not: with it a stranger could tell a no from a yes.
 import { appendFileSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
+import { named } from "../shared/apps.ts";
 import { type Asked, oneImage, readEvent } from "../shared/asked.ts";
 import { field } from "../shared/lists.ts";
 import { HERE, NOWHERE, isDigest, isName, isOthers } from "../shared/names.ts";
@@ -31,13 +32,13 @@ const texts = (folder: string): { file: string; text: string }[] => !existsSync(
   .map(one => relative(folder, join(one.parentPath, one.name))).filter(file => !PLAYED.test(file)).sort().map(file => ({ file, text: readFileSync(join(folder, file), "utf8") }));
 const EMPTY = `sha256:${"0".repeat(64)}`; // stands where a program is not built yet
 
-/** Our own names with a digest, in the package of the clusters. They stand there in three ways: in one word, as a list with the name behind it, and in the values of a chart with the name one line above. */
+/** Our own names with a digest, in the package of the clusters. They stand there in three ways: in one word, as a list with the name behind it, and in the values of a chart with the name one line above. An image of an app may stand there under the name of its repository. */
 function programs(folder: string): Asked[] {
   const text = texts(folder).map(one => one.text).join("\n"), ours = "(?:ghcr\\.io|store\\.pavedroads\\.internal)\\/pavedroads\\/((?:images\\/)?[a-z0-9][a-z0-9-]*)", digest = "(sha256:[0-9a-f]{64})";
   return [
     ...[...text.matchAll(new RegExp(`${ours}(?::[\\w.-]+)?@${digest}`, "g")), ...text.matchAll(new RegExp(`repository: *"?${ours}"?,?\\s+tag: *"?[\\w.-]*@${digest}`, "g"))].map(([, name, image]) => ({ name: name!, image: image! })),
     ...[...text.matchAll(new RegExp(`^${digest} *# *((?:images\\/)?[a-z0-9][a-z0-9-]*)`, "gm"))].map(([, image, name]) => ({ name: name!, image: image! })),
-  ].filter(one => one.image !== EMPTY);
+  ].filter(one => one.image !== EMPTY).map(one => ({ ...one, name: named(one.name) }));
 }
 
 /** The whole name, as every registry takes it: Docker leaves out what is its own. Nothing when it is only a version, as in the values of a chart. */
