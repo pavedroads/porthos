@@ -7,7 +7,7 @@ const list = `# Every repository, and the one team that answers for it.
 .github: platform
 platform-deployments: platform      # only Pave writes here
 platform-pave: {team: platform, was: pave}
-security-porthos-results: {team: security, visibility: private}
+security-scanning-results: {team: security, visibility: private}
 
 product-api-payments: {team: checkout, was: app-api-payments}   # for the day of the new name
 product-web-loyalty: merchants

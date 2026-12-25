@@ -1,8 +1,8 @@
-# security-porthos
+# security-scanning
 
 Looks at every image before it goes live, and every day after that. What it promises, and how far it is: [the spec](openspec/changes/look-every-day/proposal.md), and [what is done and what is not](openspec/changes/look-every-day/tasks.md).
 
-Porthos fetches one image, checks who built it, opens it in a container without a network, and looks for known flaws, keys and passwords. Then it says one of three things: **ready** (signed, for 48 hours), **not ready** (a finding, in private), or **not looked** (never "nothing found").
+Porthos, our scanner, fetches one image, checks who built it, opens it in a container without a network, and looks for known flaws, keys and passwords. Then it says one of three things: **ready** (signed, for 48 hours), **not ready** (a finding, in private), or **not looked** (never "nothing found").
 
 It is for Security, who own it, and for every team that puts something live: without "ready" nothing reaches production.
 
@@ -11,7 +11,7 @@ It is for Security, who own it, and for every team that puts something live: wit
 | Job | What it does | What it may do |
 |---|---|---|
 | `look` | checks the proofs first, then opens the image, and hands over a short answer | read this repository. No right to write, no way to sign |
-| `say` | checks the form of that answer, writes the findings in the private repository `security-porthos-results`, signs "ready" | write findings and sign. No program of anybody else runs here |
+| `say` | checks the form of that answer, writes the findings in the private repository `security-scanning-results`, signs "ready" | write findings and sign. No program of anybody else runs here |
 
 Pave starts [`look.yml`](.github/workflows/look.yml) with `{app, image}`. Everybody can read the run, so it looks the same whatever comes out: same steps, same lines, same length of time. The short answer is locked with a key that `say` makes for this one run. The run does not say about which image Pave asked.
 
@@ -23,8 +23,8 @@ Every day at 05:00 Pave starts it with nothing, and then Porthos looks at everyt
 
 More than half of the images that we run were made by others, such as Keycloak and Cilium. The daily round finds them in the package of the clusters ([`platform-clusters`](https://github.com/pavedroads/platform-clusters)), wherever a file there names an image by its digest. It looks at each one for known flaws, and for nothing else.
 
-- **One entry for each image,** in `security-porthos-results`, and never one for each flaw. It says which version runs, how many serious flaws have a mend, whether attackers use one, which versions the packages inside need at least, and what to do.
-- **It belongs to Platform,** who take the maker's next version. It has no last day. Platform can't read `security-porthos-results`, and Pave does not show them these entries yet. Until it does, Security passes them on.
+- **One entry for each image,** in `security-scanning-results`, and never one for each flaw. It says which version runs, how many serious flaws have a mend, whether attackers use one, which versions the packages inside need at least, and what to do.
+- **It belongs to Platform,** who take the maker's next version. It has no last day. Platform can't read `security-scanning-results`, and Pave does not show them these entries yet. Until it does, Security passes them on.
 - **It stops nothing.** There is no "ready" for such an image, and no release waits for it.
 - **It closes by itself,** when the image is mended or gone. When no flaw in it has a mend, there is no entry.
 - **An image that nobody could fetch or read is told too,** in one entry for all of them. It never counts as fine.
@@ -65,14 +65,14 @@ It ends with 0 when nothing speaks against the image, with 1 when something does
 **A yes** is a statement of the type `https://pavedroads.dev/evidence/ready/v1`, kept at GitHub with this repository. Only this signer counts:
 
 ```bash
-gh attestation verify oci://ghcr.io/pavedroads/<repository>@sha256:... --repo pavedroads/security-porthos \
-  --cert-identity https://github.com/pavedroads/security-porthos/.github/workflows/look.yml@refs/heads/main \
+gh attestation verify oci://ghcr.io/pavedroads/<repository>@sha256:... --repo pavedroads/security-scanning \
+  --cert-identity https://github.com/pavedroads/security-scanning/.github/workflows/look.yml@refs/heads/main \
   --predicate-type https://pavedroads.dev/evidence/ready/v1 --format json
 ```
 
 `<repository>` is the place where the image lies: what the repository of the app was called when it was built. Then compare `until` with the clock yourself. Ask with a sign-in: a "ready" that was taken back is gone at once for whoever signs in, and up to a minute later for everybody else.
 
-**A no** is an open issue in `security-porthos-results`, written by `pavedroads-porthos[bot]`, with the label `holds` and the full digest of the image in its text. An image that has a flaw and may go live all the same is named there without its full digest. Each image has its own fix and its own last day there (`images`), because Debian and Alpine mend the same flaw on different days. `fix` and `lastDay` at the top are those of the image whose day comes first.
+**A no** is an open issue in `security-scanning-results`, written by `pavedroads-porthos[bot]`, with the label `holds` and the full digest of the image in its text. An image that has a flaw and may go live all the same is named there without its full digest. Each image has its own fix and its own last day there (`images`), because Debian and Alpine mend the same flaw on different days. `fix` and `lastDay` at the top are those of the image whose day comes first.
 
 **An exception** for SEC-04 counts for one finding. Pave names it once, in the ask: `{app, image, exception: {record: "E-12", finding: 41}}`, with the number of the issue. Porthos looks whether Security's file is there, writes the exception onto this finding, and never moves it to another.
 
@@ -80,7 +80,7 @@ gh attestation verify oci://ghcr.io/pavedroads/<repository>@sha256:... --repo pa
 
 **The address of our handbook** in each finding is read anew at every look: the word `handbook` in `words.js` of [`specs`](https://github.com/pavedroads/specs).
 
-**Both answers**, and "not looked", stand in the issue "What Porthos said last" (label `answers`). Its last lines are JSON: `{"refunds@9f2c61d4e07b": {"image", "answer": "ready" | "holds" | "not-looked", "why", "looked", "until", "ready"}}`. An app stands there by its own name. Each of our repositories has a line too, by the name that it has at GitHub today, such as `code/security-porthos`, and so has each image that others made: "looked" or "not-looked". When a repository gets a new name, its line and its findings go on under it.
+**Both answers**, and "not looked", stand in the issue "What Porthos said last" (label `answers`). Its last lines are JSON: `{"refunds@9f2c61d4e07b": {"image", "answer": "ready" | "holds" | "not-looked", "why", "looked", "until", "ready"}}`. An app stands there by its own name. Each of our repositories has a line too, by the name that it has at GitHub today, such as `code/security-scanning`, and so has each image that others made: "looked" or "not-looked". When a repository gets a new name, its line and its findings go on under it.
 
 ## Where the rest is written
 

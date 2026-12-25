@@ -19,7 +19,7 @@ export type Signer = { kind: Kind; repository: string; file: string; types: stri
 export function signersOf(name: string, homes: Homes, repository?: string): Signer[] {
   if (!isName(name)) return [];
   if (name.startsWith("images/")) return [{ kind: "copy", repository: "platform-images", file: "copy.yml", types: [COPY], under: name }];
-  if (name === "porthos-test") return [{ kind: "test", repository: "security-porthos", file: "test-images.yml", types: [BUILD_RECORD], under: name }];
+  if (name === "porthos-test") return [{ kind: "test", repository: "security-scanning", file: "test-images.yml", types: [BUILD_RECORD], under: name }];
   const program = Object.hasOwn(PROGRAMS, name) ? PROGRAMS[name] : repository;
   if (program) return [{ kind: "program", repository: program, file: "tool.yml", types: [BUILD_RECORD, PARTS_LIST], under: name }];
   const home = homes.get(name);

@@ -91,7 +91,7 @@ Each round SHALL begin with a test image with a known flaw and a false key. When
 - **THEN** there is no "ready", and yesterday's findings stay open
 
 ### Requirement: Strangers learn nothing
-Every run is public. It SHALL say only at what Porthos looked, and when. What came out SHALL go to `security-porthos-results`, and a run that found something SHALL look like one that found nothing.
+Every run is public. It SHALL say only at what Porthos looked, and when. What came out SHALL go to `security-scanning-results`, and a run that found something SHALL look like one that found nothing.
 
 #### Scenario: A stranger reads the run
 - **WHEN** a stranger reads everything in this morning's run

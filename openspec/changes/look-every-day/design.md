@@ -2,7 +2,7 @@
 
 ## Context
 
-Security owns Porthos. It opens files that other people made, all day, so it is the tool that strangers would most like to take over. This repository is public, and so is each of its runs. Only the sign-in of its App has been tried.
+Security owns Porthos, our scanner. It opens files that other people made, all day, so it is the tool that strangers would most like to take over. This repository is public, and so is each of its runs. Only the sign-in of its App has been tried.
 
 ## Goals / Non-Goals
 
@@ -16,9 +16,9 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 
 **Two jobs.** The first fetches the image, the lists of flaws and the two lists of `security-guardrails/rules`, then opens the image in a container without a network, a sign-in or a right. It hands over a short answer in a fixed form (JSON Schema). The second checks that form, writes the finding and signs. `platform-images` uses the first alone. Looked at: one job. Then whoever takes over the reading finds the right to sign beside it, and in 2026 a well-known scanner was taken over.
 
-**An App that needs no key.** GitHub trusts `look.yml` on `main` of this repository, and nothing else: another file, branch or event got no right (tried on 25 December). The App may write issues and signatures, and sits in this repository and in `security-porthos-results` only. Until the App `sign-in` is there, people sign in through this one (`platform-pave/sign-in`), and what they write that way is never the word of Porthos.
+**An App that needs no key.** GitHub trusts `look.yml` on `main` of this repository, and nothing else: another file, branch or event got no right (tried on 25 December). The App may write issues and signatures, and sits in this repository and in `security-scanning-results` only. Until the App `sign-in` is there, people sign in through this one (`platform-pave/sign-in`), and what they write that way is never the word of Porthos.
 
-**Pave asks, and a no is said in private.** Pave starts `look.yml` on `main` with the app and the digest. A yes is the signature. A no stands in `security-porthos-results`, where Pave and `pave-approval` read it, and the run ends as well as any other. Looked at: the build asks for the look. It would need a right in another repository.
+**Pave asks, and a no is said in private.** Pave starts `look.yml` on `main` with the app and the digest. A yes is the signature. A no stands in `security-scanning-results`, where Pave and `pave-approval` read it, and the run ends as well as any other. Looked at: the build asks for the look. It would need a right in another repository.
 
 **The signature is kept at GitHub with this repository,** not beside the image. For that Porthos would need the right to write in the registry of every app.
 
@@ -52,7 +52,7 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 
 - [Porthos is wrong, and holds every release up] → One person from Security gives an app time the same day, and two of them mend Porthos.
 - [Porthos was taken over and finds nothing] → The test image shows it the next time. Until then the reader, the waiting days for new packages and the 10% of a release still stand.
-- [A "ready" is a public signature, and what stands in staging is public too] → Whoever takes the digest from there sees that a "ready" is missing. A "ready" also names the run that made it. So when a run began right after the change and ended well, and no "ready" names it, they can guess that Porthos said no to this image. They never see what it found. To hide that as well, the answer would have to be locked, or lie in `security-porthos-results`, for a yes and a no alike. `platform-pave` and `pave-approval` would have to read it there.
+- [A "ready" is a public signature, and what stands in staging is public too] → Whoever takes the digest from there sees that a "ready" is missing. A "ready" also names the run that made it. So when a run began right after the change and ended well, and no "ready" names it, they can guess that Porthos said no to this image. They never see what it found. To hide that as well, the answer would have to be locked, or lie in `security-scanning-results`, for a yes and a no alike. `platform-pave` and `pave-approval` would have to read it there.
 - [Strangers can look at our public images too] → 14 days are the limit and not the plan. `upkeep` starts in the same hour.
 - [The pull request with the fix shows that there was a flaw] → The fix is public by then. Its text says what moves, and not how to attack.
 - [The scanner takes a Go package without a version for older than everything, and names flaws from years ago] → In images of others, a fix from before the day of that commit does not count. When it is missing on a side branch, we miss the flaw there.
@@ -61,7 +61,7 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 - [A file in an image of others takes over the machine that it shares] → Then up to 14 answers can be wrong. They are locked one by one, they hold no release up, and the next round makes them anew.
 - [A key in `node_modules` stops nothing] → Packages of others bring keys for their own tests, and no exception helps against a key. Security hears of each one, once for each package.
 - [The App still has a private key] → GitHub trusts `look.yml` without it, but whoever has the key can write findings and take a "ready" away. An owner deletes it at GitHub. It can't sign a "ready".
-- [On GitHub's free plan `security-porthos-results` has no rules] → Porthos writes each finding anew at every look, from what it sees. Only the line of an exception stays.
+- [On GitHub's free plan `security-scanning-results` has no rules] → Porthos writes each finding anew at every look, from what it sees. Only the line of an exception stays.
 
 ## Tried on 25 December 2026, at GitHub
 
@@ -82,4 +82,4 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 
 ## Open Questions
 
-- Do findings stay in `security-porthos-results`, or move to GitHub's own Security tab? The start does not wait for the answer.
+- Do findings stay in `security-scanning-results`, or move to GitHub's own Security tab? The start does not wait for the answer.
