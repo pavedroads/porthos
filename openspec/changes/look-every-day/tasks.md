@@ -2,7 +2,7 @@
 
 ## 1. Try first what nobody has tried
 
-- [ ] 1.1 Start a run through the App `pave`. (The sign-in without a key passed on 25 December for the right file, branch and event, and was refused for any other.) First, by hand, by the owner, in the browser: let the App `porthos` into `porthos` and `porthos-results` only, tell GitHub to trust `look.yml` on `main`, and take the line from our test away. See that the run writes one issue, and that the same workflow on a branch gets no right.
+- [ ] 1.1 Start a run through the App `pave`. (The sign-in without a key passed on 25 December for the right file, branch and event, and was refused for any other. Since that day GitHub trusts `look.yml` on `main`, and the App `porthos` sits in `porthos` and `porthos-results` only.) First, by hand, by the owner, in the browser: take the line from our test away. See that the run writes one issue, and that the same workflow on a branch gets no right.
 - [ ] 1.2 Look at two images on request, a clean one and one with an old flaw. Measure the time: the test passes when each answer is there within 30 minutes. See that nobody can tell the two runs apart from outside.
 - [ ] 1.3 Sign "ready" in the second job. See that a check with our signer accepts it, and refuses one from a branch, one from another repository and one for another image.
 - [ ] 1.4 Take one signature back by its number. See that whoever asks GitHub finds no "ready" any more, that the build record of the same image is still there, and write down how long it takes.
