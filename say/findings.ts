@@ -128,7 +128,7 @@ const MISSING: Record<string, string> = {
   copy: "Nothing says that it is our copy.",
 };
 /** The page for each kind, for people. */
-const PAGE: Record<Finding["kind"], string> = { flaw: "rules/sec-04", key: "no/a-key-got-out", base: "rules/sec-10", blocked: "rules/sec-01", proof: "rules/sec-01", moved: "rules/sec-01", blind: "no/porthos-not-looked" };
+const PAGE: Record<Finding["kind"], string> = { flaw: "rules/sec-04", key: "no/a-key-got-out", base: "rules/sec-10", blocked: "rules/sec-01", proof: "rules/sec-01", moved: "rules/sec-01", blind: "no/not-looked" };
 const long = (day: string): string => new Date(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /** The first lines, for a person: what is wrong, since when, until when, and what to do. */
