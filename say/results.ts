@@ -6,7 +6,7 @@ import type { Call } from "./github.ts";
 
 /** What Porthos said last about one image. `ready` is the number of the signature at GitHub, so that it can be taken back. */
 export type Said = { image: string; answer: "ready" | "holds" | "not-looked"; why: string | null; looked: string; until: string | null; ready: number | null };
-export type Book = { findings: Map<string, { issue: Issue; finding: Finding }>; said: Record<string, Said>; saidIn: Issue | undefined };
+export type Book = { findings: Map<string, { issue?: Issue; finding: Finding }>; said: Record<string, Said>; saidIn: Issue | undefined };
 
 const START = "<!-- for programs -->\n```json\n", END = "\n```\n", BUSY = "busy", LONGEST = 5 * 60_000;
 const WORDS = { ready: "ready", holds: "**not ready**: see the findings", "not-looked": "not looked" };

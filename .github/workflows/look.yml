@@ -1,5 +1,5 @@
 # Porthos looks at one image when Pave asks, and every day at everything that runs.
-# Two jobs on two machines. The first opens what strangers may have made, and may do nothing. The second may write and sign, and gets only a short answer.
+# Two kinds of jobs. `look` opens what strangers may have made, one machine for each image, and may do nothing else. `say` may write and sign, and gets only short answers.
 # Everybody can read this run: its lines, its files, how long each part took. So it looks the same whatever comes out, and it does not say about which image Pave asked.
 # GitHub trusts exactly this file on main with the App porthos, and only for these two starts. So there is no start by hand here: that is a repository_dispatch too.
 name: look
@@ -7,23 +7,58 @@ run-name: look
 on:
   repository_dispatch:
     types: [look]
+  schedule:
+    - cron: '37 6 * * *' # Pave starts the daily look at 05:00. This is the second way in, for a day on which Pave is down
 
 permissions: {}
 
 concurrency:
-  group: look-${{ github.run_id }} # runs don't wait for each other. Only writing does, inside the second job
+  group: look-${{ github.run_id }} # runs don't wait for each other. Only writing does, inside `say`
 
 defaults:
   run: {shell: bash}
 
 jobs:
+  plan:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event.sender.login == 'pavedroads-pave[bot]')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      numbers: ${{ steps.plan.outputs.numbers }}
+      list: ${{ steps.plan.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - name: Fetch what runs, app by app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {repository: pavedroads/deployments, ref: main, path: deployments, persist-credentials: false}
+      - name: Fetch what runs beside the apps
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {repository: pavedroads/clusters, ref: main, path: clusters, persist-credentials: false}
+      - name: Fetch the cards of our images
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {repository: pavedroads/images, ref: main, path: images, persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 26.15.1, package-manager-cache: false}
+      - name: Make the list
+        id: plan
+        run: node look/plan.ts
+
   look:
-    if: github.ref == 'refs/heads/main' && github.event.sender.login == 'pavedroads-pave[bot]'
+    needs: plan
+    if: needs.plan.outputs.numbers != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        number: ${{ fromJSON(needs.plan.outputs.numbers) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 40
     permissions:
       contents: read
-      actions: read # to fetch the lock that the second job made
+      actions: read # to fetch the lock that `say` made
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -36,19 +71,22 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: 26.15.1, package-manager-cache: false}
       - name: Look
-        env: {GH_TOKEN: '${{ github.token }}'}
-        run: node look/look.ts 0
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LIST: ${{ needs.plan.outputs.list }}
+          NUMBER: ${{ matrix.number }}
+        run: node look/look.ts "$NUMBER"
       - name: Hand over the locked answer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: {name: answer-0, path: work/answer/answer, if-no-files-found: error, retention-days: 1, compression-level: 0}
+        with: {name: 'answer-${{ matrix.number }}', path: work/answer/answer, if-no-files-found: error, retention-days: 1, compression-level: 0}
 
   say:
-    if: github.ref == 'refs/heads/main' && github.event.sender.login == 'pavedroads-pave[bot]'
+    needs: plan # and not `look`: it starts beside it, so that its lock is there before the first answer
     runs-on: ubuntu-26.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     permissions:
       contents: read
-      actions: read # to fetch the answer
+      actions: read # to fetch the answers
       id-token: write # to sign, and to be the App porthos
       attestations: write # to keep the signature at GitHub
     steps:
@@ -66,6 +104,8 @@ jobs:
         run: node say/say.ts key
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: key, path: work/key/key, if-no-files-found: error, retention-days: 1}
-      - name: Take the answer, write it down, say it
-        env: {GH_TOKEN: '${{ github.token }}'}
+      - name: Take the answers, write them down, say them
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LIST: ${{ needs.plan.outputs.list }}
         run: node say/say.ts

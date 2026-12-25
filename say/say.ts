@@ -62,14 +62,14 @@ export async function sayAll(answers: Answer[], round: Round): Promise<Said[]> {
 
 function remember(book: Book, key: string, finding: Finding): void {
   const there = book.findings.get(key);
-  if (there) there.finding = finding; else book.findings.set(key, { finding, issue: undefined! });
+  if (there) there.finding = finding; else book.findings.set(key, { finding });
 }
 
 /** Pave says for which finding an exception was given. It is written there once, only when Security's file is there, and it never moves to another finding. */
 function tie(book: Book, { exception, lists, now }: Round): void {
   if (!exception) return;
   const file = lists.exceptions.find(one => one.record === exception.record && one.rule === "SEC-04" && one.ends >= dayOf(now));
-  const target = [...book.findings.values()].find(({ issue }) => issue.number === exception.finding)?.finding;
+  const target = [...book.findings.values()].find(({ issue }) => issue?.number === exception.finding)?.finding;
   if (!file || !target || target.kind !== "flaw") return;
   const taken = [...book.findings.values()].some(({ finding }) => Object.values(finding.exceptions).includes(file.record));
   if (!taken) target.exceptions[file.app] = file.record;

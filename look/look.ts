@@ -1,7 +1,7 @@
 // The first job, for one image: is it ours, what is in it? It has no right to write and no way to sign.
 // node look/look.ts <number>   Writes the locked answer into work/answer/answer.
 // Strangers read every line that is printed here. So it always prints the same ones, whatever comes out.
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Answer, nothing } from "../shared/answer.ts";
@@ -21,7 +21,7 @@ const CISA = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vul
 /** The list of flaws in use, straight from CISA. The scanner brings a copy from last night, so a missing answer only makes ours a day older. */
 async function flawsInUse(): Promise<Set<string>> {
   try {
-    const answer = await fetch(CISA, { headers: { "user-agent": "pavedroads" }, signal: AbortSignal.timeout(60_000) });
+    const answer = await fetch(CISA, { signal: AbortSignal.timeout(60_000) });
     const { vulnerabilities } = await answer.json() as { vulnerabilities: { cveID: string }[] };
     return new Set(vulnerabilities.map(one => one.cveID));
   } catch {
@@ -38,7 +38,8 @@ async function scannersWork(folder: string, lists: string): Promise<boolean> {
 
 export async function look(name: string, image: string): Promise<Answer> {
   const work = mkdtempSync(join(tmpdir(), "look-")), lists = join(work, "lists"), who = { name, image };
-  mkdirSync(lists, { mode: 0o777 });
+  mkdirSync(lists);
+  chmodSync(lists, 0o777); // the scanner writes here, and in its container it is nobody
   const today = readLists("guardrails", "images");
   const [proof, fetched, inUse] = await Promise.all([checkProofs(name, image, today), fetchLists(lists).then(() => true, () => false), flawsInUse()]);
   if (proof.why) return nothing(who, "no-proof", proof.why);

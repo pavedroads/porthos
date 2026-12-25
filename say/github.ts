@@ -11,7 +11,7 @@ export function caller(token: string, api = "https://api.github.com"): Call {
     for (let tries = 1; ; tries++) {
       const answer = await fetch(`${api}${path}`, {
         method, signal: AbortSignal.timeout(30_000), ...(body ? { body: JSON.stringify(body) } : {}),
-        headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "pavedroads", ...(body ? { "content-type": "application/json" } : {}) },
+        headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", ...(body ? { "content-type": "application/json" } : {}) },
       }).catch(() => undefined);
       const text = await answer?.text().catch(() => undefined);
       if (answer && text !== undefined && answer.status < 500 && answer.status !== 429) return { status: answer.status, json: text ? JSON.parse(text) : undefined };

@@ -17,7 +17,7 @@ export const textOf = (what: Statement): string => JSON.stringify({
 });
 
 async function post(address: string, body: object): Promise<any> {
-  const answer = await fetch(address, { method: "POST", headers: { "content-type": "application/json", accept: "application/json", "user-agent": "pavedroads" }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
+  const answer = await fetch(address, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
   if (!answer.ok) throw new Error(`${new URL(address).host} answers ${answer.status}`);
   return answer.json();
 }
