@@ -10,7 +10,7 @@ import { type Lists, readLists } from "../shared/lists.ts";
 import { READY, REGISTRY } from "../shared/names.ts";
 import { evenOut, handedOver } from "../shared/run.ts";
 import { makeKey, unseal } from "../shared/seal.ts";
-import { type Finding, merge, placeOf } from "./findings.ts";
+import { type Finding, type Issue, merge, placeOf } from "./findings.ts";
 import { appToken, caller } from "./github.ts";
 import { dayOf, judge } from "./judge.ts";
 import { type Book, Results, type Said } from "./results.ts";
@@ -18,6 +18,7 @@ import { publish, signStatement, takeBack } from "./sign.ts";
 
 const HOURS = 48;
 export type Signer = { sign(statement: { name: string; digest: string; type: string; predicate: object }): Promise<number>; takeBack(number: number): Promise<void> };
+type Known = { finding: Finding; issue?: Issue };
 type Round = { lists: Lists; results: Results; signer: Signer; now: Date; whole: boolean; exception?: Payload["exception"] };
 
 /** What a "ready" holds, word for word as in the contract. It never names a flaw. */
@@ -54,8 +55,11 @@ export async function sayAll(answers: Answer[], round: Round): Promise<Said[]> {
       all.push(said);
     }
     if (whole) for (const place of Object.keys(book.said)) if (!runs!.has(place) && now.getTime() - Date.parse(book.said[place]!.looked) > HOURS * 3_600_000) delete book.said[place];
-    for (const { finding, issue } of book.findings.values()) await results.write(finding, issue);
+    // What says no comes first, then the answer, then the rest. So Pave never reads an answer whose reason is not there yet.
+    const [no, rest] = [true, false].map(holds => [...book.findings.values()].filter(({ finding }) => (finding.holds.length > 0) === holds)) as [Known[], Known[]];
+    for (const { finding, issue } of no) await results.write(finding, issue);
     await results.say(book.said, book.saidIn);
+    for (const { finding, issue } of rest) await results.write(finding, issue);
   });
   return all;
 }
@@ -97,7 +101,7 @@ if (import.meta.main && process.argv[2] === "key") {
     lists, results: new Results(app), now: new Date(), whole: !one, exception: payload.exception,
     signer: { sign: async statement => publish(api, await signStatement(statement)), takeBack: number => takeBack(app, number) },
   });
-  await evenOut(started, 1);
+  await evenOut(started, 2); // time enough for some hundred findings, so their number does not show
   console.log("Done. What came out stands behind our sign-in.");
   // Porthos itself is broken when it could look at nothing: then this run is red. It is not when one image can't be read or was refused.
   if (said.length > 0 && answers.every(answer => ["list-missing", "list-too-old", "test-missed", "broken"].includes(answer.why ?? ""))) process.exitCode = 1;

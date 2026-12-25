@@ -8,7 +8,7 @@ import type { Call } from "./github.ts";
 export type Said = { image: string; answer: "ready" | "holds" | "not-looked"; why: string | null; looked: string; until: string | null; ready: number | null };
 export type Book = { findings: Map<string, { issue?: Issue; finding: Finding }>; said: Record<string, Said>; saidIn: Issue | undefined };
 
-const START = "<!-- for programs -->\n```json\n", END = "\n```\n", BUSY = "busy", LONGEST = 5 * 60_000;
+const START = "<!-- for programs -->\n```json\n", END = "\n```\n", BUSY = "busy", LONGEST = 10 * 60_000;
 const WORDS = { ready: "ready", holds: "**not ready**: see the findings", "not-looked": "not looked" };
 
 export class Results {
@@ -16,6 +16,8 @@ export class Results {
   readonly at: string;
   readonly by: string;
   readonly wait: number;
+  /** Since when we have the pen, or when we said last that we still need it. */
+  held = 0;
   constructor(call: Call, at = RESULTS, by = US, wait = 3_000) { this.call = call; this.at = `/repos/${at}`; this.by = by; this.wait = wait; }
 
   async ask(method: string, path: string, body?: object, fine: number[] = [200, 201, 204]): Promise<{ status: number; json: any }> {
@@ -35,6 +37,7 @@ export class Results {
       if (Date.now() > end) throw new Error("another run holds our results for too long");
       await sleep(this.wait);
     }
+    this.held = Date.now();
     try { return await work(); } finally { await this.ask("DELETE", `/labels/${BUSY}`, undefined, [204, 404]); }
   }
 
@@ -70,8 +73,16 @@ export class Results {
     return book;
   }
 
+  /** Many findings take minutes. So we say now and then that we still write, and nobody takes the pen from us. */
+  async keep(): Promise<void> {
+    if (Date.now() - this.held < 60_000) return;
+    this.held = Date.now();
+    await this.ask("PATCH", `/labels/${BUSY}`, { description: new Date().toISOString() });
+  }
+
   /** Writes a finding: a new issue, or the one that is there. Whatever somebody changed by hand is right again afterwards. */
   async write(finding: Finding, issue?: Issue): Promise<void> {
+    await this.keep();
     const labels = labelsOf(finding, issue?.labels), body = bodyOf(finding), title = titleOf(finding), open = !isOver(finding, issue?.labels ?? []);
     if (!issue) {
       if (open) await this.ask("POST", "/issues", { title, body, labels });
