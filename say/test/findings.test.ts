@@ -226,8 +226,7 @@ test("a run that lost the pen stops writing, and leaves the pen of the next one 
     await second.alone(async () => {
       await assert.rejects(first.keep(0), /another run writes now/);
       assert.match(world.github.labels.get("busy")!, / 2$/);
-      throw new Error("the second run breaks off");
-    }).catch(() => undefined);
+    });
     world.github.labels.set("busy", `${new Date().toISOString()} 3`);
     throw new Error("and the first one ends");
   }), /the first one ends/);

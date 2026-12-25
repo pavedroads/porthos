@@ -54,8 +54,8 @@ export const trustedKeys = async (): Promise<string> => await gh(["attestation",
 /** A statement of ours that is good for ever, about the copy of node-26 from 25 December 2026. Whoever says no to this one can't tell a good statement from a bad one. */
 const KNOWN = JSON.parse(readFileSync(new URL("known-good.json", import.meta.url), "utf8")) as { image: string; statement: object; args: string[] };
 
-export async function compare(image: Buffer, statements: object[], args: string[]): Promise<string | undefined> {
-  const trust = await (keys ??= trustedKeys()), folder = mkdtempSync(join(tmpdir(), "proof-")), at = (name: string): string => join(folder, name);
+export async function compare(image: Buffer, statements: object[], args: string[], trusted = (): Promise<string> => keys ??= trustedKeys()): Promise<string | undefined> {
+  const trust = await trusted(), folder = mkdtempSync(join(tmpdir(), "proof-")), at = (name: string): string => join(folder, name);
   const fits = (what: Buffer, those: object[], how: string[]): Promise<string | undefined> => {
     writeFileSync(at("image.json"), what);
     writeFileSync(at("statements.jsonl"), those.map(one => JSON.stringify(one)).join("\n"));

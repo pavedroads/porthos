@@ -95,5 +95,7 @@ test("the real command says yes to our copy, no to another image, and nothing wh
   if (before === undefined) delete process.env["HTTPS_PROXY"]; else process.env["HTTPS_PROXY"] = before;
   assert.match(await compare(Buffer.from(bytes, "base64"), [statement], args) ?? "", /images\/node-26/);
   assert.equal(await compare(Buffer.from("{}"), [statement], args), undefined, "another image");
+  const half = (await trustedKeys()).split("\n").find(line => !line.includes("fulcio.sigstore.dev"))!;
+  await assert.rejects(compare(Buffer.from("{}"), [statement], args, async () => half), /no to a statement that is good/, "with keys that lack our signer nobody can say no");
   assert.equal(await compare(Buffer.from(bytes, "base64"), [statement], args.map((one: string) => one.replace("copy.yml", "other.yml"))), undefined, "another signer");
 });
