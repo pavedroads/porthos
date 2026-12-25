@@ -41,12 +41,13 @@ test("every program of ours in the clusters is on the list, and the log names wh
     "clusters/rules/production.json": `{"look": "store.pavedroads.internal/pavedroads/look@${digest("c")}"}`,
     "clusters/rules/platform.json": `{"look": "store.pavedroads.internal/pavedroads/look@${digest("0")}"}`,
     "clusters/programs/portal.yaml": `backstage:\n  image:\n    repository: ghcr.io/pavedroads/portal\n    tag: 0.0.2@${digest("d")}\n`,
+    "clusters/programs/agents.yaml": `image: store.pavedroads.internal/pavedroads/agents@${digest("8")}\n`,
     "clusters/programs/tomorrow.yaml": `image: ghcr.io/pavedroads/tomorrow:1.0.0@${digest("e")}\n`,
     "clusters/stores/images.list": `# what others made\ndocker.io/library/nats:2      ${digest("f")}\nregistry.k8s.io/kubectl:v1    ${digest("1")}\n`,
     "clusters/tool.yaml": "# what is built here\nimages:\n  people: sign-in/people\n  tomorrow: tomorrow\n",
     "images/nats.yaml": `kind: Image\nname: nats\nimage: docker.io/library/nats:2@${digest("f")}\n`,
   }), list = everything(here);
-  assert.deepEqual(list.map(one => `${one.name} ${one.image[7]}`), ["images/nats f", "look c", "people a", "portal d", "tomorrow e"]);
+  assert.deepEqual(list.map(one => `${one.name} ${one.image[7]}`), ["agents 8", "images/nats f", "look c", "people a", "portal d", "tomorrow e"]);
   assert.equal(signerOf("tomorrow", list.at(-1)!.repository)!.repository, "clusters", "a program that nobody has added to our list is known by the tool.yaml that builds it");
   assert.deepEqual(leftOut(here.clusters, list), [`quay.io/keycloak/keycloak:26@${digest("b")}`, `registry.k8s.io/kubectl:v1@${digest("1")}`]);
 });

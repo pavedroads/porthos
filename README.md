@@ -1,6 +1,6 @@
 # porthos
 
-Looks at every image before it goes live, and every day after that.
+Looks at every image before it goes live, and every day after that. What it promises, and how far it is: [the spec](openspec/changes/look-every-day/proposal.md), and [what is done and what is not](openspec/changes/look-every-day/tasks.md).
 
 Porthos fetches one image, checks who built it, opens it in a container without a network, and looks for known flaws, keys and passwords. Then it says one of three things: **ready** (signed, for 48 hours), **not ready** (a finding, in private), or **not looked** (never "nothing found").
 
@@ -15,7 +15,7 @@ It is for Security, who own it, and for every team that puts something live: wit
 
 Pave starts [`look.yml`](.github/workflows/look.yml) with `{app, image}`. Everybody can read the run, so it looks the same whatever comes out: same steps, same lines, same length of time. The short answer is locked with a key that `say` makes for this one run. The run does not say about which image Pave asked.
 
-Every day at 05:00 Pave starts it with nothing, and then Porthos looks at everything of ours that runs, at every image that we may build on, and for keys in all our repositories with their whole history. That round signs nothing. It takes a "ready" back when something stands against it now, or when its image has left everything that runs, and it closes the findings that nothing has any more. At 06:37 GitHub's own clock starts a round too. It stops at once when one of today has ended well, so it only works on a day on which Pave is down.
+Every day at 05:00 Pave starts it with nothing, and then Porthos looks at everything of ours that runs, at every image that we may build on, and for keys in all our repositories with their whole history. That round signs nothing. It takes a "ready" back when something stands against it now, or when its image has left everything that runs, and it closes the findings that nothing has any more. At 06:37 GitHub's own clock should start a round too, for the day on which Pave is down. It stops at once when one of today has ended well. GitHub has not started one so far.
 
 Some fifty images in our clusters were made by others, such as Keycloak and Cilium. Porthos does not look at them yet. The log of each daily round names them.
 

@@ -4,8 +4,8 @@ export const ORGANISATION = "pavedroads";
 export const NUMBER = "372887418";
 export const REGISTRY = "ghcr.io/pavedroads";
 export const HERE = "pavedroads/porthos";
-/** Our handbook. */
-export const SITE = "https://pavedroads.dev";
+/** Where people open our handbook today. The name pavedroads.dev does not lead there yet. */
+export const HANDBOOK = "https://pavedroads.github.io/handbook";
 export const RESULTS = "pavedroads/porthos-results";
 /** What Porthos signs in as, and the only one whose findings count. */
 export const US = "pavedroads-porthos[bot]";
@@ -22,9 +22,10 @@ export const PROGRAMS: Record<string, string> = {
   pave: "pave", portal: "pave",
   people: "clusters", letterbox: "clusters", outward: "clusters", look: "clusters", "by-hand": "clusters", "staff-door": "clusters",
   "pave-approval": "guardrails",
+  agents: "agents",
 };
 /** Repositories that build no image of this name, so nothing with such a name can be ours. */
-const NO_IMAGE = ["golden-paths", "workflows", "clusters", "guardrails", "agents", ".github", "deployments", "handbook", "images", "org", "specs", "porthos", "porthos-results"];
+const NO_IMAGE = ["golden-paths", "workflows", "clusters", "guardrails", ".github", "deployments", "handbook", "images", "org", "specs", "porthos", "porthos-results"];
 
 export const isDigest = (text: unknown): text is string => typeof text === "string" && /^sha256:[0-9a-f]{64}$/.test(text);
 /** An app, a program of ours, or images/<card>. */
