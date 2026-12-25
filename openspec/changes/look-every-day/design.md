@@ -36,7 +36,7 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 
 - [Porthos is wrong, and holds every release up] → One person from Security gives an app time the same day, and two of them mend Porthos.
 - [Porthos was taken over and finds nothing] → The test image shows it the next time. Until then the reader, the waiting days for new packages and the 10% of a release still stand.
-- [A "ready" is a public signature, and what stands in staging is public too] → Whoever takes the digest from there sees that a "ready" is missing, and an hour later they can guess that Porthos did not say yes. They never see why. To hide that as well, a no would need a signature that looks the same, and both would have to lie in `porthos-results`.
+- [A "ready" is a public signature, and what stands in staging is public too] → Whoever takes the digest from there sees that a "ready" is missing. A "ready" also names the run that made it. So when a run began right after the change and ended well, and no "ready" names it, they can guess that Porthos said no to this image. They never see what it found. To hide that as well, the answer would have to be locked, or lie in `porthos-results`, for a yes and a no alike. `pave` and `pave-approval` would have to read it there.
 - [Strangers can look at our public images too] → 14 days are the limit and not the plan. `upkeep` starts in the same hour.
 - [The pull request with the fix shows that there was a flaw] → The fix is public by then. Its text says what moves, and not how to attack.
 - [On GitHub's free plan `porthos-results` has no rules] → Porthos writes each finding anew at every look, from what it sees. Only the line of an exception stays.
@@ -47,6 +47,8 @@ Security owns Porthos. It opens files that other people made, all day, so it is 
 - The second job signs, and `gh attestation verify` accepts only this workflow on `main`.
 - A signature is taken back by its number. The build record of the same image stays. Whoever asks with a sign-in sees it at once, everybody else within a minute, because GitHub keeps public answers for 60 seconds.
 - GitHub's list of issues shows a new issue about 5 seconds late. So we ask for the numbers that it leaves out, and no finding is written twice.
+- A run was broken off in the middle. No finding closed, and the older answer stayed, with its older time.
+- Trivy's image is signed by its makers. Grype's is not, but the list of checksums of its release is, and the program in our image is the one from there.
 - A shell in the scanner's container can call nobody, finds no sign-in and writes nowhere.
 
 ## Not tried yet
