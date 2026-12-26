@@ -2,8 +2,8 @@
 
 ## 1. Try first what nobody has tried
 
-- [ ] 1.1 Start a run through the App `pave`. (The sign-in without a key passed on 25 December for the right file, branch and event, and was refused for any other. Since that day GitHub trusts `look.yml` on `main`, and the App `porthos` sits in `security-scanning` and `security-scanning-results` only.) First, by hand, by the owner, in the browser: take the line from our test away. See that the run writes one issue, and that the same workflow on a branch gets no right.
-  - Seen: Pave started the run, it wrote its findings, and a branch got no token (401), also under the same file name. Open: the owner takes the line of the first trial away.
+- [ ] 1.1 Start a run through the App `pave`. (The sign-in without a key passed on 25 December for the right file, branch and event, and was refused for any other. Since that day GitHub trusts `look.yml` on `main`, and the App `porthos` sits in `security-scanning` and `security-scanning-results` only.) See that the run writes one issue, and that the same workflow on a branch gets no right.
+  - Seen: Pave started the run, it wrote its findings, and a branch got no token (401), also under the same file name. Open: the owner looks through the settings of the App once more.
 - [ ] 1.2 Look at two images on request, a clean one and one with an old flaw. Measure the time: the test passes when each answer is there within 30 minutes. See that nobody can tell the two runs apart from outside.
   - Seen: 5 minutes each, and the two runs are the same line for line. Open: the "ready" itself is public, see Risks in the design.
 - [x] 1.3 Sign "ready" in the second job. See that a check with our signer accepts it, and refuses one from a branch, one from another repository and one for another image.
@@ -21,7 +21,7 @@
 - [ ] 2.5 Look for mistakes in our own code. Put a known kind into a test repository, such as a question to a database that is put together from what a caller typed. See that it is found and holds no release up. Then look at all our repositories, and write down how many findings were wrong.
   - Not begun.
 - [ ] 2.6 Look at everything that runs, when `platform-pave/clock` starts it. Compare its list with `platform-deployments` and with the package of the clusters: not one image is missing. Move a name in a test registry, and see that Security is told.
-  - Seen: Pave's clock started it. A moved name is found in a test. Compared with the package of the clusters on 25 December: every image that a file names by its digest is on the list, 40 of ours and 56 that others made. Open: a round at GitHub with all of them, and a name in our own registry that really moves.
+  - Seen: Pave's clock started it. A moved name is found in a test. Compared with the package of the clusters on 25 December: every image that a file names by its digest is on the list, 40 of ours and 56 that others made. A whole round with all of them ended at GitHub on 26 December. Open: a name in our own registry that really moves.
 - [ ] 2.7 Put the test image first. Then take the list away, use one that is three days old, and break a run off. See "not looked" each time, and that no finding closes.
   - Seen: a missing list and one of three days, "not looked" both times. A run was broken off at GitHub too, and no finding closed. In tests: a repository that can't be looked at, and a GitHub that can't be reached. Open: after a run that was broken off as a whole nothing says "not looked". The older answer stays, with its older time.
 - [x] 2.8 Read a whole run as a stranger: its lines, its files, its names, how long each part took. See that nothing says which app has a flaw.
@@ -29,9 +29,11 @@
 - [ ] 2.9 Let another repository use the first job alone, as `platform-images/copies` needs it. See in a test repository that it finds the flaw in a base there, with no right to write or sign.
   - `look/alone.ts` is there and was tried from a desktop. Open: the run of `platform-images` that uses it.
 - [ ] 2.10 Look at what others made. See one entry for each image that has a flaw with a mend, none for the others, and that an image that nobody can read is told. Read five entries against what their makers say. Count that the clusters run nothing that is not on the list.
-  - Seen on a desktop, with the programs of `main` and everything that the jobs hand to each other: each of the 56 images was looked at, or told as not looked at. The versions in some of the entries were held against the lists of their makers, and they are right. Whatever ran in the clusters on 25 December was on the list. At GitHub the look at one image, as Pave asks for it, was seen with the same programs. Open: a whole round there. The first one with these images is that of 26 December.
+  - Seen on a desktop, with the programs of `main` and everything that the jobs hand to each other: each of the 56 images was looked at, or told as not looked at. The versions in some of the entries were held against the lists of their makers, and they are right. Whatever ran in the clusters on 25 December was on the list. At GitHub the look at one image, as Pave asks for it, was seen with the same programs, and a whole round with these images on 26 December. Open: five entries of that round, read against what their makers say.
 - [ ] 2.11 Look at an image of an app whose repository has another name than the app. The test offers one from before the new name, one from after it, one in the minute between, one whose build ran while the name changed, and those of other repositories. See that only the first four are opened. Then look at a real one from before and from after.
   - Seen: the test. The twelve images of apps that ran on 25 December were found and proven with a list in which all repositories have their new names. Six images that were really built under a new name, one of each app, were looked at on GitHub, and nothing held them up. Open: a real one from before the new name, looked at after it. The daily round does that.
+- [ ] 2.12 Look for personal e-mail addresses and private network addresses too, in images and in all our repositories. The test puts one of each into an image and into an old commit. See that both are found, and that no run shows them.
+  - Not begun. Keys and passwords are looked for since the first day.
 
 ## 3. Ready
 

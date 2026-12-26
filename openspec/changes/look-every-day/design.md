@@ -2,7 +2,7 @@
 
 ## Context
 
-Security owns Porthos, our scanner. It opens files that other people made, all day, so it is the tool that strangers would most like to take over. This repository is public, and so is each of its runs. Only the sign-in of its App has been tried.
+Security owns Porthos, our scanner. It opens files that other people made, all day, so it is the tool that strangers would most like to take over. This repository is public, and so is each of its runs. What was tried, and what was not, stands at the end of this page.
 
 ## Goals / Non-Goals
 
@@ -60,7 +60,7 @@ Security owns Porthos, our scanner. It opens files that other people made, all d
 - [The scanner knows the mend in the line of versions that is there, and in a newer line the same flaw may be mended later] → The entry says "at least". `look/alone.ts` shows what is in a newer version before anybody takes it, and the next daily look sees it anyway.
 - [A file in an image of others takes over the machine that it shares] → Then up to 14 answers can be wrong. They are locked one by one, they hold no release up, and the next round makes them anew.
 - [A key in `node_modules` stops nothing] → Packages of others bring keys for their own tests, and no exception helps against a key. Security hears of each one, once for each package.
-- [The App still has a private key] → GitHub trusts `look.yml` without it, but whoever has the key can write findings and take a "ready" away. An owner deletes it at GitHub. It can't sign a "ready".
+- [An App can have a private key, and whoever holds one acts as the App] → GitHub trusts `look.yml` without a key, so Porthos needs none. A key could write findings and take a "ready" away. It could never sign one.
 - [On GitHub's free plan `security-scanning-results` has no rules] → Porthos writes each finding anew at every look, from what it sees. Only the line of an exception stays.
 
 ## Tried on 25 December 2026, at GitHub

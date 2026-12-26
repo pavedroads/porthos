@@ -17,7 +17,7 @@ Pave starts [`look.yml`](.github/workflows/look.yml) with `{app, image}`. Everyb
 
 `app` is the app by its own name, such as `payments`. Its repository is called otherwise. `repositories.yaml` of [`org`](https://github.com/pavedroads/org) says so, and nothing else does: `product-api-payments: checkout`. GitHub keeps an image under the name that the repository had when it was built. So Porthos looks for it under the name of today first, and then under each name that this repository had before (`namesOf` in [`specs`](https://github.com/pavedroads/specs)). It counts only when it was built in this repository: under one of its own names, and with its number at GitHub.
 
-Every day at 05:00 Pave starts it with nothing, and then Porthos looks at everything that runs, at every image that we may build on, and for keys in all our repositories with their whole history. That round signs nothing. It takes a "ready" back when something stands against it now, or when its image has left everything that runs, and it closes the findings that nothing has any more. At 06:37 GitHub's own clock should start a round too, for the day on which Pave is down. It stops at once when one of today has ended well. GitHub has not started one so far.
+Every day at 05:00 Pave starts it with nothing, and then Porthos looks at everything that runs, at every image that we may build on, and for keys in all our repositories with their whole history. That round signs nothing. It takes a "ready" back when something stands against it now, or when its image has left everything that runs, and it closes the findings that nothing has any more. At 06:37 GitHub's own clock should start a round too, for the day on which Pave is down. It stops at once when one of today has ended well. GitHub may start it hours late: the first one came on 25 December 2026 at 14:13.
 
 ## What others made
 
@@ -44,7 +44,7 @@ What a stranger can still see: a "ready" is a public signature that names its ru
 
 ## Try it
 
-You need Node 26 and Docker.
+You need Node 26, Docker and GitHub's program [`gh`](https://cli.github.com), 2.72 or newer. Nobody has to sign in. Debian and Ubuntu bring an older `gh`.
 
 ```bash
 npm ci
@@ -52,13 +52,13 @@ npm test                  # the parts that a computer can play alone. The tasks 
 npm run types
 ```
 
-Look at any public image yourself. It needs no right and no sign-in, and it signs nothing. The list of flaws takes two or three minutes and 4 GB on the disk, and `LOOK_GB` says how much memory the scanner may have:
+Look at any public image yourself. It needs no right and no sign-in, and it signs nothing. The list of flaws takes two or three minutes, and 4 GB in your temporary folder until the end. Where that folder lies in memory, put `TMPDIR=/var/tmp` in front. `LOOK_GB` says how much memory the scanner may have:
 
 ```bash
-LOOK_GB=3 node look/alone.ts gcr.io/distroless/nodejs26-debian13:nonroot@sha256:1999add58ac3e8267655ac284abb7a518edd4bc39c2d41fa77beb50844421661
+LOOK_GB=3 node look/alone.ts docker.io/library/alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
 ```
 
-It ends with 0 when nothing speaks against the image, with 1 when something does, and with 2 when it could not look. With a second image behind the first one it counts only what the second did not have. That is how a new copy of a base is looked at.
+This one has flaws that a newer Alpine mends, so you see what an answer looks like. It ends with 0 when nothing speaks against the image, with 1 when something does, and with 2 when it could not look. With a second image behind the first one it counts only what the second did not have. That is how a new copy of a base is looked at.
 
 ## For programs that read what Porthos says
 
@@ -86,6 +86,6 @@ gh attestation verify oci://ghcr.io/pavedroads/<repository>@sha256:... --repo pa
 
 [Why and what](openspec/changes/look-every-day/proposal.md), [how](openspec/changes/look-every-day/design.md), [what is done and what is not](openspec/changes/look-every-day/tasks.md). The spec was written first, and it is what we build against.
 
-A change goes in by pull request. A version is made by Pave, like that of every tool of ours.
+A change goes in by pull request. A person brought out the first version by hand. Every later one is made by Pave, from `main`, after a yes.
 
 This repository belongs to Security. It is one of several that make up [Paved Roads](https://github.com/pavedroads), a small and complete example of a developer platform. Licence: [MIT](LICENSE). The flaws come from [Grype](https://github.com/anchore/grype), the kinds of keys from [Trivy](https://github.com/aquasecurity/trivy), and the flaws in use from [CISA](https://www.cisa.gov/known-exploited-vulnerabilities-catalog).
