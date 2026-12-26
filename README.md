@@ -88,4 +88,4 @@ gh attestation verify oci://ghcr.io/pavedroads/<repository>@sha256:... --repo pa
 
 A change goes in by pull request. A version is made by Pave, like that of every tool of ours.
 
-Porthos is one of several repositories that make up [Paved Roads](https://github.com/pavedroads), a small and complete example of a developer platform. Licence: [MIT](LICENSE). The flaws come from [Grype](https://github.com/anchore/grype), the kinds of keys from [Trivy](https://github.com/aquasecurity/trivy), and the flaws in use from [CISA](https://www.cisa.gov/known-exploited-vulnerabilities-catalog).
+This repository belongs to Security. It is one of several that make up [Paved Roads](https://github.com/pavedroads), a small and complete example of a developer platform. Licence: [MIT](LICENSE). The flaws come from [Grype](https://github.com/anchore/grype), the kinds of keys from [Trivy](https://github.com/aquasecurity/trivy), and the flaws in use from [CISA](https://www.cisa.gov/known-exploited-vulnerabilities-catalog).
