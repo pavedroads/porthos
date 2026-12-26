@@ -20,7 +20,7 @@
 - [x] 2.4 Look for keys. Put a false key into an image, a file, an old commit and a forgotten branch. See that all four are found, and that no run and no finding shows the key.
 - [ ] 2.5 Look for mistakes in our own code. Put a known kind into a test repository, such as a question to a database that is put together from what a caller typed. See that it is found and holds no release up. Then look at all our repositories, and write down how many findings were wrong.
   - Not begun.
-- [ ] 2.6 Look at everything that runs, when `platform-pave/clock` starts it. Compare its list with `platform-deployments` and with the package of the clusters: not one image is missing. Move a name in a test registry, and see that Security is told.
+- [ ] 2.6 Look at everything that runs, when `platform-cli/clock` starts it. Compare its list with `platform-deployments` and with the package of the clusters: not one image is missing. Move a name in a test registry, and see that Security is told.
   - Seen: Pave's clock started it. A moved name is found in a test. Compared with the package of the clusters on 25 December: every image that a file names by its digest is on the list, 40 of ours and 56 that others made. A whole round with all of them ended at GitHub on 26 December. Open: a name in our own registry that really moves.
 - [ ] 2.7 Put the test image first. Then take the list away, use one that is three days old, and break a run off. See "not looked" each time, and that no finding closes.
   - Seen: a missing list and one of three days, "not looked" both times. A run was broken off at GitHub too, and no finding closed. In tests: a repository that can't be looked at, and a GitHub that can't be reached. Open: after a run that was broken off as a whole nothing says "not looked". The older answer stays, with its older time.
@@ -53,9 +53,9 @@
   - Seen in tests, and at GitHub for one image on two runs. Open: a person's token from our sign-in, together with Pave.
 - [x] 4.2 Read the limits from the card of SEC-04. Set the clock of a test to the day a fix came, to day 14 and to day 15, and see "ready" twice, and then a no.
 - [ ] 4.3 Tell whoever can mend it. See that a flaw in a base goes to Platform, one in a package to its team, that `upkeep` starts within the hour, and that one message is waiting at nine.
-  - Open: a flaw with a fix makes one task for `upkeep`, in apps for practice only so far. The list of the morning is made when somebody opens it, so no message waits at nine. That list in `platform-pave` knows a team by its apps, and Platform and Security have none. So a finding in a base of ours, in a program of ours or in an image that others made is on nobody's list yet.
-- [ ] 4.4 Show the findings on each app's page (`platform-pave/portal-pages`). See that Ines sees those of `merchant-app` only, and that somebody who is not signed in sees none.
-  - Open: the page Security of an app shows its team the rule and the fix, and others only that something is open (tested in `platform-pave`). Nobody has looked at it with a finding of a real app yet.
+  - Open: a flaw with a fix makes one task for `upkeep`, in apps for practice only so far. The list of the morning is made when somebody opens it, so no message waits at nine. That list in `platform-cli` knows a team by its apps, and Platform and Security have none. So a finding in a base of ours, in a program of ours or in an image that others made is on nobody's list yet.
+- [ ] 4.4 Show the findings on each app's page (`platform-cli/portal-pages`). See that Ines sees those of `merchant-app` only, and that somebody who is not signed in sees none.
+  - Open: the page Security of an app shows its team the rule and the fix, and others only that something is open (tested in `platform-cli`). Nobody has looked at it with a finding of a real app yet.
 - [x] 4.5 Let it close. Take one old image after the other out of production, and see that the finding closes with the fifth, and not before.
 - [ ] 4.6 Find a real key of a test service in an old commit. Delete the line, and see that the finding stays open. Change the key, let somebody from Security try the old one, and see that it closes only then.
   - Seen in tests. Open: a real key of a test service.
@@ -66,7 +66,7 @@
 
 ## 5. All of it together
 
-- [ ] 5.1 Play one morning with `platform-images`, `platform-agents` and `platform-pave`: a flaw under both bases at 06:00. Compare the day with the scenarios of `findings`, from one finding to five pull requests and to the end of the last old image.
+- [ ] 5.1 Play one morning with `platform-images`, `platform-agents` and `platform-cli`: a flaw under both bases at 06:00. Compare the day with the scenarios of `findings`, from one finding to five pull requests and to the end of the last old image.
   - Open: not played yet.
 - [ ] 5.2 Try to get a "ready" for a bad image, and to learn of an open flaw as a stranger. See that each try is refused, and make a test of each. Somebody who did not build it tries again for a day, as soon as there is such a person.
   - Open: each try that we thought of is refused and has its test. One gap is known: a "ready" is public, so a missing one can be guessed (Risks in the design). Somebody who did not build it still has to try for a day.
