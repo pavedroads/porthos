@@ -5,7 +5,7 @@ import { BUILD_RECORD, COPY, ORGANISATION, PARTS_LIST, isName } from "./names.ts
 
 /** Our own programs that run in the clusters: the name of the image, then the repository that builds it. */
 export const PROGRAMS: Record<string, string> = {
-  pave: "platform-pave", portal: "platform-pave",
+  pave: "platform-cli", portal: "platform-cli",
   people: "platform-clusters", letterbox: "platform-clusters", outward: "platform-clusters", look: "platform-clusters", "by-hand": "platform-clusters", "staff-door": "platform-clusters",
   "pave-approval": "security-guardrails",
   agents: "platform-agents",

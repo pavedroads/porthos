@@ -46,7 +46,7 @@ jobs:
         with: {repository: pavedroads/platform-images, ref: main, path: platform-images, persist-credentials: false}
       - name: Fetch the words that all our programs share # at the commit that package.json names, and never from main: this one is run
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {repository: pavedroads/specs, ref: 3b759cc918634861b03e5d7a550cf92103986d41, path: node_modules/@pavedroads/specs, persist-credentials: false}
+        with: {repository: pavedroads/specs, ref: 71a5a0adc001a8afa379f57bf7f10dbee7bb3f00, path: node_modules/@pavedroads/specs, persist-credentials: false}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: 26.15.1, package-manager-cache: false}
       - name: Make the list
@@ -81,7 +81,7 @@ jobs:
         with: {repository: pavedroads/org, ref: main, path: org, persist-credentials: false}
       - name: Fetch the words that all our programs share # at the commit that package.json names, and never from main: this one is run
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {repository: pavedroads/specs, ref: 3b759cc918634861b03e5d7a550cf92103986d41, path: node_modules/@pavedroads/specs, persist-credentials: false}
+        with: {repository: pavedroads/specs, ref: 71a5a0adc001a8afa379f57bf7f10dbee7bb3f00, path: node_modules/@pavedroads/specs, persist-credentials: false}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: 26.15.1, package-manager-cache: false}
       - name: Look
@@ -138,7 +138,7 @@ jobs:
         with: {repository: pavedroads/org, ref: main, path: org, persist-credentials: false}
       - name: Fetch the words that all our programs share # at the commit that package.json names, and never from main: this one is run
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {repository: pavedroads/specs, ref: 3b759cc918634861b03e5d7a550cf92103986d41, path: node_modules/@pavedroads/specs, persist-credentials: false}
+        with: {repository: pavedroads/specs, ref: 71a5a0adc001a8afa379f57bf7f10dbee7bb3f00, path: node_modules/@pavedroads/specs, persist-credentials: false}
       - name: Fetch the newest words too # only the address of our handbook is read there, and nothing in it is run
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {repository: pavedroads/specs, ref: main, path: specs, persist-credentials: false}

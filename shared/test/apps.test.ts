@@ -5,8 +5,8 @@ import { signersOf } from "../signers.ts";
 
 const list = `# Every repository, and the one team that answers for it.
 .github: platform
+platform-cli: {team: platform, was: platform-old-word}
 platform-deployments: platform      # only Pave writes here
-platform-pave: {team: platform, was: pave}
 security-scanning-results: {team: security, visibility: private}
 
 product-api-payments: {team: checkout, was: app-api-payments}   # for the day of the new name
@@ -27,14 +27,14 @@ test("the list of `org` says which repository an app has, and an image may lie u
   assert.deepEqual(["payments", "loyalty", "ledger", "old"].map(app => signersOf(app, homes).map(one => one.under)), [
     ["product-api-payments", "app-api-payments", "payments"], ["product-web-loyalty", "app-web-loyalty", "loyalty"], ["ledger"], ["product-job-old", "app-job-old", "old"],
   ]);
-  assert.deepEqual(["payments", "app-api-payments", "product-api-payments", "product-web-payments", "ledger", "product-web-loyalty", "platform-pave", ".github", "team-checkout", "product-api-pave"].map(name => calledNow(homes, name, [name])),
-    ["product-api-payments", "product-api-payments", "product-api-payments", "product-web-payments", "ledger", "product-web-loyalty", "platform-pave", ".github", "team-checkout", "product-api-pave"]);
+  assert.deepEqual(["payments", "app-api-payments", "product-api-payments", "product-web-payments", "ledger", "product-web-loyalty", "platform-cli", ".github", "team-checkout", "product-api-pave"].map(name => calledNow(homes, name, [name])),
+    ["product-api-payments", "product-api-payments", "product-api-payments", "product-web-payments", "ledger", "product-web-loyalty", "platform-cli", ".github", "team-checkout", "product-api-pave"]);
   assert.deepEqual(["payments", "app-api-payments"].map(name => calledNow(homes, name, ["payments", "app-api-payments"])), ["payments", "product-api-payments"], "of two that are there, the one with the newer name is the app's");
   assert.deepEqual(["payments", "app-api-payments", "product-api-payments", "images/node-26", "pave", "product-api-pave"].map(named), ["payments", "payments", "payments", "images/node-26", "pave", "product-api-pave"]);
 });
 
 test("one line can be written in many ways, and all of them say the same", () => {
-  const line = "product-api-payments: {team: checkout, was: payments}", all = (one: string): string => `platform-pave: platform\n${one}\nledger: settlement\n`, plain = [...readHomes(all(line))];
+  const line = "product-api-payments: {team: checkout, was: payments}", all = (one: string): string => `platform-cli: platform\n${one}\nledger: settlement\n`, plain = [...readHomes(all(line))];
   assert.deepEqual(plain, [["payments", { repository: "product-api-payments" }], ["ledger", { repository: "ledger" }]]);
   for (const one of [
     `"product-api-payments": {team: checkout, was: payments}`, "'product-api-payments': {team: checkout, \"was\": 'payments'}", "product-api-payments : {team: checkout, was : payments}", "product-api-payments:   {was: payments, team: checkout}   # was: refunds",
@@ -46,7 +46,7 @@ test("one line can be written in many ways, and all of them say the same", () =>
 
 test("a list of repositories that nobody can read stops the look", () => {
   assert.throws(() => readHomes(`${list}- ledger\n`), /names no repository/);
-  for (const nothing of ["", "platform-pave: platform\n", "# product-api-payments: checkout\n"]) assert.throws(() => readHomes(nothing), /not one app/, "a lost list never looks like an empty one");
+  for (const nothing of ["", "platform-cli: platform\n", "# product-api-payments: checkout\n"]) assert.throws(() => readHomes(nothing), /not one app/, "a lost list never looks like an empty one");
 });
 
 test("Two repositories for one app", () => {
@@ -61,5 +61,5 @@ test("Two repositories for one app", () => {
   assert.equal(why(`${list}payments: checkout\n`, "payments"), "has two repositories");
   assert.equal(why(`${list}product-web-payments: merchants\nproduct-job-payments: checkout\n`, "payments"), "has two repositories");
   // What a line says about the name before gives nobody anything: the images of `payments` never count for `loyalty`.
-  for (const was of ["payments", "platform-pave", '""']) assert.deepEqual(signersOf("loyalty", readHomes(list.replace("product-web-loyalty: merchants", `product-web-loyalty: {team: merchants, was: ${was}}`))), signersOf("loyalty", plain));
+  for (const was of ["payments", "platform-cli", '""']) assert.deepEqual(signersOf("loyalty", readHomes(list.replace("product-web-loyalty: merchants", `product-web-loyalty: {team: merchants, was: ${was}}`))), signersOf("loyalty", plain));
 });
